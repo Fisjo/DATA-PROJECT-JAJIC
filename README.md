@@ -49,10 +49,7 @@ El admin da de alta a la profe con los datos del formulario + la llamada, le asi
 - **Crear / editar rutas** (pasos y recursos de cada paso).
 - **Detección de inactividad** → recordatorios.
 
-### Fuera de alcance
-IA/predicción (fase posterior), integración real con GoHighLevel/Alumne, pagos.
-
-### Regla del semáforo (propuesta, a validar con la empresa)
+### Regla del semáforo (propuesta)
 - **Parado:** sin actividad ≥ 14 días **o** días en el paso actual > p90 histórico del paso.
 - **Más lento:** días en el paso actual > p50 (mediana) histórica del paso.
 - **Normal:** resto. Mientras no haya histórico, se usa `paso.dias_esperados`.
@@ -249,20 +246,6 @@ AGENTS.md           Reglas para agentes de IA (resumen de la sección 7)
 | 2 tutorías | Fechas a acordar (Jorge) | Enviar antes al tutor un correo con los puntos a tratar |
 | **28 ene** | **Entrega de código** | Repo con CI/CD · imagen de arquitectura + estimación de costes · diagrama BBDD (físico + UML) · vídeo demo ≤ 5 min |
 | **1 feb** | **Defensa** | 20 min + 10 min de feedback ante empresa y tutor |
-
-| Área | Responsable (propuesta, ajustar en la primera reunión) |
-|---|---|
-| Coordinación, comunicación con empresa/tutor, negocio y costes | Jorge |
-| Arquitectura, CI/CD y Terraform | Ignacio |
-| Backend (API, modelo de datos, migraciones) | Christian |
-| Frontend vista profe (móvil) | Jana |
-| Frontend panel admin + analítica (BigQuery, semáforo) | Alejandro |
-
-## 9. Cómo nos evalúan (para no perderlo de vista)
-
-**Técnica 60 %:** diagnóstico aterrizado · estrategia clara y coherente · aplicar lo visto en el máster.
-**Negocio 40 %:** calidad de la presentación (todos participan) · viabilidad (la empresa puntúa: plazos realistas y presupuesto aceptable) · responde al dolor · ajustarse a 20 min.
-**+ Coevaluación 20 %** entre compañeros (comunicación, nivel técnico, implicación).
 
 ### Estimación de costes (borrador, validar con la calculadora de GCP)
 Escenario: ~300 profes activas, 5 personas del equipo. Cloud Run (escala a 0) ~0-5 €/mes · Cloud SQL `db-f1-micro` ~10-15 €/mes · Cloud Storage (<10 GB) <1 €/mes · BigQuery (free tier) ~0 € · Scheduler/Secret Manager/Artifact Registry <1 €/mes · WhatsApp API: pago por conversación iniciada por la empresa. **Total orientativo: 15-25 €/mes.**
