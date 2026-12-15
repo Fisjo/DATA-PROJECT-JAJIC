@@ -13,3 +13,5 @@ Borrador del equipo. Enviar a la empresa (CC mherrera@edem.es) antes del 21 dic.
 
 ## Negocio
 
+ - ¿ Cuáles son las preguntas más frecuentes o ansiedades más comunes de los clientes? (Para poder integrarlo en el aula virtual)
+
