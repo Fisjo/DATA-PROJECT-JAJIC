@@ -23,7 +23,7 @@ services:
   # Almacenamiento de objetos con API S3 (equivalente local de Cloud Storage).
   # RustFS sustituye a MinIO, cuyas imágenes oficiales ya no se pueden descargar.
   s3:
-    image: rustfs/rustfs:latest # shortcut: sin versión fijada, fijar un tag al congelar el entorno
+    image: rustfs/rustfs@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620 # fijada por digest (19-dic-2026) para que todo el equipo use la misma versión
     environment:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-profes}
       RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-profes-secret}
@@ -49,6 +49,26 @@ services:
         until aws --endpoint-url http://s3:9000 s3 ls >/dev/null 2>&1; do sleep 2; done
         aws --endpoint-url http://s3:9000 s3api head-bucket --bucket ${S3_BUCKET:-documentos} 2>/dev/null \
           || aws --endpoint-url http://s3:9000 s3 mb s3://${S3_BUCKET:-documentos}
+
+  # Genera un PDF de relleno por cada fila de `documento` y lo sube al bucket.
+  # No arranca con `docker compose up`; se lanza con: docker compose run --rm pdfs  (lo hace cargar.sh)
+  pdfs:
+    profiles: ["tools"]
+    build: ./pdfs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-profes}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-profes}
+      PGDATABASE: ${POSTGRES_DB:-profes}
+      S3_ENDPOINT: http://s3:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-profes}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-profes-secret}
+      S3_BUCKET: ${S3_BUCKET:-documentos}
 
 volumes:
   pgdata:

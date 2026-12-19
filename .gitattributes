@@ -1,0 +1,5 @@
+# Finales de línea LF siempre (en Windows, CRLF rompe los scripts de bash y los contenedores)
+*.sql text eol=lf
+*.sh  text eol=lf
+*.py  text eol=lf
+Dockerfile text eol=lf
