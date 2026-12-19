@@ -13,3 +13,5 @@ dist/
 *.tfvars
 !*.tfvars.example
 .DS_Store
+.claude/settings.local.json
+.imagnes/
