@@ -198,7 +198,7 @@ erDiagram
 
 ## 5. Estructura del repo (prevista)
 
-Hoy el repo solo tiene este README y `docs/`. La estructura objetivo es:
+Hoy el repo tiene este README, `docs/`, `data/`, `AGENTS.md`, `CLAUDE.md`, `plan.md` y `.claude/`. La estructura objetivo es:
 
 ```
 backend/            API FastAPI (app/, tests/, alembic/, Dockerfile)
@@ -208,7 +208,11 @@ infra/              Terraform (Cloud Run, Cloud SQL, GCS, BigQuery, Scheduler, I
 docs/               Preguntas a la empresa, arquitectura, costes, decisiones
 docker-compose.yml  Entorno local: PostgreSQL 16 + backend + frontend
 .github/            Workflows de CI/CD y plantilla de PR
-AGENTS.md           Reglas para agentes de IA (resumen de la sección 7)
+data/               Histórico real seudonimizado de la empresa (solo referencia, ver AGENTS.md §5)
+AGENTS.md           Reglas para agentes de IA (Codex y Claude Code), basadas en la sección 7
+CLAUDE.md           Importa AGENTS.md y plan.md + notas propias de Claude Code
+plan.md             Hoja de ruta y tablero de tareas compartido (personas y agentes)
+.claude/agents/     Subagentes de Claude Code: Explore, data-analyst, implementer, reviewer
 ```
 
 ## 6. Pendiente de montar (en este orden)

@@ -1,15 +1,86 @@
+# --- Secretos ---
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+credentials*.json
+service-account*.json
+*-sa-key.json
+
+# --- Python ---
 __pycache__/
 *.pyc
 .venv/
+venv/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# --- Frontend ---
 node_modules/
 dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# --- Terraform ---
 .terraform/
 *.tfstate*
 *.tfvars
 !*.tfvars.example
+*.tfplan
+crash.log
+
+# --- Claude Code / Codex: configuración personal y skills de terceros (pesadas, cada uno las instala) ---
+.claude/settings.local.json
+.claude/skills/
+.codex/
+
+# --- Imágenes de ejemplo / wireframes (se comparten por Drive, no en git) ---
+imagenes/
+
+# --- Archivos grandes: no se suben a git ---
+# Vídeos (la demo va a Drive/Vimeo, no al repo)
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+# Comprimidos
+*.zip
+*.rar
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+# Volcados y ficheros de datos voluminosos (data/ solo guarda el CSV/XLSX de referencia)
+*.dump
+*.sql.gz
+*.backup
+*.parquet
+*.feather
+*.pkl
+*.db
+*.sqlite
+*.sqlite3
+# Documentos subidos en local (almacenamiento que imita a GCS: pueden contener datos personales)
+uploads/
+storage/
+backend/media/
+
+# --- Logs y temporales ---
+*.log
+logs/
+tmp/
+*.tmp
+
+# --- Sistema / editores ---
 .DS_Store
+Thumbs.db
+desktop.ini
+.idea/
