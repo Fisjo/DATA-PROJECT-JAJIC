@@ -22,8 +22,9 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
   Hecho cuando: Codex y Claude leen las mismas reglas; `/agents` lista Explore, implementer, data-analyst y reviewer.
 - [ ] **F0.2** Plantilla de PR `.github/pull_request_template.md` con la checklist de AGENTS.md §7.
   Hecho cuando: al abrir un PR aparece la checklist.
-- [ ] **F0.3** `docker-compose.yml` con PostgreSQL 16 + `.env.example` (sin secretos reales). · R2
+- [x] **F0.3** `db/docker-compose.yml` con PostgreSQL 16 y RustFS (S3 local) + `db/.env.example` (sin secretos reales). · R2 `(commit bc9e098)`
   Hecho cuando: `docker compose up -d` levanta Postgres y se conecta con `psql` usando las variables de `.env.example`.
+  Notas: probado en macOS; falta probarlo en Windows (Git Bash). Ver `db/README.md`.
 - [ ] **F0.4** Completar y enviar `docs/preguntas-empresa.md` (CC mherrera@edem.es). Añadir las dudas de `docs/libreta.md`: integración con GoHighLevel, pestaña de facturación/plan, chat interno, admin en móvil o solo PC, cómo acreditan el C1, preguntas frecuentes y ansiedades de las profes, qué documentos completan cada paso.
   Hecho cuando: correo enviado y respuestas apuntadas debajo de cada pregunta.
 - [ ] **F0.5** Cerrar el ER (README §4) con las respuestas de la empresa; registrar cambios en `docs/decisiones.md`.
@@ -32,15 +33,19 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
 ## Fase 1 · Modelo y datos (→ 21 dic)
 - [ ] **F1.1** Esqueleto `backend/`: FastAPI + SQLAlchemy + Alembic + ruff + pytest, `Dockerfile`, `/health`. · R2
   Hecho cuando: `pytest` pasa un test de `/health` y `ruff check` está limpio.
-- [ ] **F1.2** Primera migración Alembic con todas las tablas del ER; `profe_datos_personales` aislada. · R1, R3
+- [ ] **F1.2** Primera migración Alembic (si F1.6 decide usar Alembic; hoy el esquema es `db/00_schema.sql`) con todas las tablas del ER; `profe_datos_personales` aislada. · R1, R3
   Hecho cuando: `alembic upgrade head` crea el esquema en el Postgres de Docker y `alembic downgrade base` lo deshace.
 - [ ] **F1.3** Análisis del histórico `data/DatosDataProject.csv` → `docs/analisis-historico.md`: duración entre hitos por programa (p50, p90), embudo y abandono, fiabilidad del dato. **Solo agregados.** · R1, R2
   Hecho cuando: tabla p50/p90 por paso y embudo por programa, con el script que lo reproduce.
+  Estado: las medianas ya se usaron a mano en `db/01_referencia.sql` y `02_profes.sql`; falta el script reproducible y `docs/analisis-historico.md`.
   Notas: hitos del CSV — Crèche: Empieza con nosotras → Primer contacto con crèches → Primera entrevista → Primera oferta → Llega a Irlanda → Empieza a trabajar. Primaria y Secundaria (juntas en el CSV): Empieza con nosotras → Envía la solicitud al Teaching Council → Recibe su número del Teaching Council → Primera oferta.
 - [ ] **F1.4** Mapeo hitos del CSV → pasos de las rutas del README §1 y `dias_esperados` por paso; documentarlo en `docs/analisis-historico.md` y en `docs/decisiones.md`.
   Hecho cuando: cada paso de cada ruta tiene `dias_esperados` justificado (o marcado como estimación si no hay datos).
-- [ ] **F1.5** `db/seed/`: programas, rutas, pasos y recursos de ejemplo (Vimeo/enlaces de ejemplo) + ~300 profes **ficticias** con códigos nuevos y eventos/progreso históricos muestreados de los agregados de F1.3. · R1, R2, R5
+- [x] **F1.5** Seed en `db/`: `01_referencia.sql` (catálogo), `02_profes.sql` (300 profes ficticias `F001`–`F300`), `03_actividad.sql` (documentos, eventos, interacciones) + PDFs de relleno (`db/pdfs/`) + `db/cargar.sh`. · R1, R2, R5 `(commits 94f64a3, 410ebbc)`
   Hecho cuando: un comando carga el seed en una BBDD vacía y no hay ninguna fila ni código real de `data/`.
+  Notas: `bash db/cargar.sh`. Las cifras del CSV están usadas de forma provisional (calculadas a mano, no por el script reproducible de F1.3).
+- [ ] **F1.6** Decidir en equipo si se usan migraciones Alembic o se mantiene `db/00_schema.sql` como fuente del esquema. Si no se usa Alembic: cambiar la regla 3 de AGENTS.md y README §7, y las tareas F1.1/F1.2 y la checklist de AGENTS.md §7.
+  Hecho cuando: decisión apuntada en `docs/decisiones.md` y AGENTS.md/README/plan.md coherentes con ella.
 
 ## Fase 2 · MVP en local (→ 31 dic)
 - [ ] **F2.1** API de rutas: CRUD de programas, rutas, pasos y recursos. · R5

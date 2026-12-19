@@ -216,10 +216,9 @@ Hoy el repo tiene este README, `docs/`, `data/`, `AGENTS.md`, `CLAUDE.md`, `plan
 ```
 backend/            API FastAPI (app/, tests/, alembic/, Dockerfile)
 frontend/           React: /app (profe, móvil) y /admin (equipo, escritorio)
-db/seed/            Datos ficticios (profes, rutas, eventos históricos)
+db/                 Entorno local de datos: Postgres + bucket S3, scripts SQL con datos ficticios y PDFs (ver db/README.md)
 infra/              Terraform (Cloud Run, Cloud SQL, GCS, BigQuery, Scheduler, IAM)
 docs/               Preguntas a la empresa, arquitectura, costes, decisiones
-docker-compose.yml  Entorno local: PostgreSQL 16 + backend + frontend
 .github/            Workflows de CI/CD y plantilla de PR
 data/               Histórico real seudonimizado de la empresa (solo referencia, ver AGENTS.md §5)
 AGENTS.md           Reglas para agentes de IA (Codex y Claude Code), basadas en la sección 7
@@ -230,7 +229,7 @@ plan.md             Hoja de ruta y tablero de tareas compartido (personas y agen
 
 ## 6. Pendiente de montar (en este orden)
 
-1. **`docker-compose.yml`** con PostgreSQL 16 (hito 14-21 dic) para trabajar el modelo en local; después se añaden backend y frontend para levantar todo con `docker compose up`.
+1. ~~Entorno local de datos~~ **Hecho** en `db/` (Postgres 16 + almacenamiento S3, ver [db/README.md](db/README.md)). Cuando existan backend y frontend se añadirán al compose para levantar todo con `docker compose up`.
 2. **CI** (GitHub Actions) en cada PR: `ruff` + `pytest` del backend contra un Postgres de servicio, `npm run lint` + `npm run build` del frontend, y `terraform fmt -check` + `terraform validate`.
 3. **CD** (a partir del 31 dic) en cada push a `main`: `terraform apply`, build de imágenes a Artifact Registry y `gcloud run deploy`. Autenticación con *Workload Identity Federation* (sin claves JSON) y variables del repo `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_SA_EMAIL`.
 4. **Plantilla de PR** y **`AGENTS.md`** con las reglas de la sección 7.
