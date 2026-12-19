@@ -3,7 +3,7 @@
 Borrador del equipo. Enviar a la empresa (CC mherrera@edem.es) antes del 21 dic. Apuntad aquí la respuesta debajo de cada pregunta.
 
 ## Datos
-
+¿Una profe puede cambiar de ruta (p. ej. de Crèche a Primaria)?
 
 ## Proceso
 

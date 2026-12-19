@@ -104,6 +104,7 @@ erDiagram
   PROFE ||--o{ PROGRESO_PASO : avanza
   PASO ||--o{ PROGRESO_PASO : "registra"
   PROFE ||--o{ DOCUMENTO : sube
+  TIPO_DOCUMENTO ||--o{ DOCUMENTO : clasifica
   PASO |o--o{ DOCUMENTO : "completa (opcional)"
   PROFE ||--o{ EVENTO : genera
   PROFE ||--o{ INTERACCION : "con el equipo"
@@ -116,6 +117,7 @@ erDiagram
   RUTA {
     int id PK
     int programa_id FK
+    text pais "IE por defecto; permite añadir otros países"
     text nombre
     bool activa
   }
@@ -127,6 +129,8 @@ erDiagram
     text descripcion
     int dias_esperados
     bool requiere_documento
+    text hito_codigo "nulo si no es hito; los hitos se comparan con el histórico"
+    bool activo "los pasos usados se archivan, nunca se borran"
   }
   RECURSO {
     int id PK
@@ -163,8 +167,10 @@ erDiagram
     uuid id PK
     uuid profe_id FK
     int paso_id FK
-    text gcs_path
+    int tipo_documento_id FK
+    text storage_path "ruta en el bucket (RustFS en local, GCS en GCP)"
     text nombre_fichero
+    jsonb metadatos "atributos propios de cada tipo de documento"
     text estado "subido|validado|rechazado"
     timestamptz subido_en
   }
@@ -183,6 +189,11 @@ erDiagram
     text resumen
     timestamptz ts
   }
+  TIPO_DOCUMENTO {
+    int id PK
+    text nombre "título, certificado de inglés, notas…"
+    text descripcion
+  }
   USUARIO_EQUIPO {
     int id PK
     text email UK
@@ -193,6 +204,8 @@ erDiagram
 - `EVENTO` es el log de todo lo que pasa: alimenta la inactividad, el semáforo y el export a BigQuery.
 - Las rutas son **plantillas editables**: el admin crea pasos y recursos sin tocar código ("que podamos adaptarlo").
 - Duración de un paso = `progreso_paso.fin - progreso_paso.inicio`.
+- `profe.ruta_id` es una ruta fija: una profe no cambia de programa (pendiente de confirmar en [docs/preguntas-empresa.md](docs/preguntas-empresa.md)).
+- `hito_codigo` enlaza los pasos con los hitos del histórico de la empresa (p. ej. `primera_oferta`), que son menos y más gruesos que nuestros pasos.
 
 ---
 

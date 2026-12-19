@@ -51,7 +51,7 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
   Hecho cuando: test de marcar paso cierra el actual (`fin`), abre el siguiente y genera `evento` sin PII.
 - [ ] **F2.4** Lógica de duraciones y semáforo (README §2: Parado ≥14 días sin actividad o > p90; Más lento > p50; si no hay histórico, `dias_esperados`). · R6
   Hecho cuando: tests unitarios cubren los tres estados y el caso sin histórico.
-- [ ] **F2.5** Subida de documentos: metadatos en BBDD, fichero en almacenamiento local (interfaz preparada para GCS); estados subido/validado/rechazado ("en revisión" para la profe); un documento puede completar un paso. · R1, R6
+- [ ] **F2.5** Subida de documentos: metadatos en BBDD, fichero en almacenamiento S3 local con RustFS (interfaz `Storage`, GCS en la fase 3); estados subido/validado/rechazado ("en revisión" para la profe); un documento puede completar un paso. · R1, R6
   Hecho cuando: tests de subida, validación y paso completado por documento.
 - [ ] **F2.6** Pedir ayuda: endpoint que registra `evento` + `interaccion` y envía email (mock en local). · R1
   Hecho cuando: test que comprueba el evento y que el email de prueba no lleva datos sensibles innecesarios.
