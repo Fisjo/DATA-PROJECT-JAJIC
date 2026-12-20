@@ -1,0 +1,141 @@
+-- Profes Nómadas · esquema relacional (PostgreSQL 16)
+-- Fuente: README §4 (ER). Es idempotente: se puede ejecutar más de una vez.
+-- Para empezar de cero (solo desarrollo): DROP SCHEMA public CASCADE; CREATE SCHEMA public;
+-- Solo estructura: este fichero no inserta datos.
+-- Los datos personales viven SOLO en profe_datos_personales (regla de privacidad, AGENTS.md §4).
+
+BEGIN;
+
+-- ============================================================
+-- Catálogo: programas, rutas, pasos y recursos
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS programa (
+    id      integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre  text NOT NULL UNIQUE                      -- creche | primaria | secundaria
+);
+
+CREATE TABLE IF NOT EXISTS ruta (
+    id           integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    programa_id  integer NOT NULL REFERENCES programa(id),
+    pais         text    NOT NULL DEFAULT 'IE',       -- permite añadir otros países
+    nombre       text    NOT NULL,
+    activa       boolean NOT NULL DEFAULT true,
+    UNIQUE (programa_id, pais, nombre)
+);
+
+CREATE TABLE IF NOT EXISTS paso (
+    id                  integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ruta_id             integer NOT NULL REFERENCES ruta(id),
+    orden               integer NOT NULL CHECK (orden > 0),
+    nombre              text    NOT NULL,
+    descripcion         text,
+    dias_esperados      integer CHECK (dias_esperados >= 0),
+    requiere_documento  boolean NOT NULL DEFAULT false,
+    hito_codigo         text,                         -- nulo si no es hito; enlaza con el histórico de la empresa
+    activo              boolean NOT NULL DEFAULT true -- los pasos con progreso se archivan, nunca se borran
+);
+-- shortcut: sin UNIQUE (ruta_id, orden) para poder reordenar con un UPDATE; la API cuida el orden, validar si hay duplicados.
+CREATE INDEX IF NOT EXISTS paso_ruta_orden_idx ON paso (ruta_id, orden);
+CREATE UNIQUE INDEX IF NOT EXISTS paso_hito_uk ON paso (ruta_id, hito_codigo)
+    WHERE hito_codigo IS NOT NULL AND activo;
+
+CREATE TABLE IF NOT EXISTS recurso (
+    id       integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    paso_id  integer NOT NULL REFERENCES paso(id),
+    tipo     text    NOT NULL CHECK (tipo IN ('video', 'enlace', 'material')),
+    titulo   text    NOT NULL,
+    url      text    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS recurso_paso_idx ON recurso (paso_id);
+
+-- ============================================================
+-- Equipo y profes
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS usuario_equipo (
+    id     integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email  text NOT NULL UNIQUE,                      -- dato personal del equipo, no de las profes
+    rol    text NOT NULL DEFAULT 'admin' CHECK (rol IN ('admin', 'equipo'))
+);
+
+CREATE TABLE IF NOT EXISTS profe (
+    id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    codigo         text NOT NULL UNIQUE,              -- identificador seudonimizado (p. ej. 0417)
+    ruta_id        integer NOT NULL REFERENCES ruta(id), -- ruta fija: no cambia de programa (a confirmar)
+    estado         text NOT NULL DEFAULT 'activa' CHECK (estado IN ('activa', 'pausada', 'llegada', 'baja')),
+    fecha_alta     date NOT NULL DEFAULT current_date,
+    ultimo_acceso  timestamptz
+);
+CREATE INDEX IF NOT EXISTS profe_ruta_idx ON profe (ruta_id);
+CREATE INDEX IF NOT EXISTS profe_estado_idx ON profe (estado);
+
+CREATE TABLE IF NOT EXISTS profe_datos_personales (
+    profe_id            uuid PRIMARY KEY REFERENCES profe(id) ON DELETE CASCADE,
+    nombre              text NOT NULL,
+    email               text NOT NULL UNIQUE,
+    telefono            text,
+    formulario_inicial  jsonb NOT NULL DEFAULT '{}'::jsonb,
+    notas_llamada       text
+);
+
+-- ============================================================
+-- Progreso, documentos, eventos e interacciones
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS progreso_paso (
+    profe_id        uuid    NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
+    paso_id         integer NOT NULL REFERENCES paso(id),
+    estado          text    NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'en_curso', 'hecho')),
+    inicio          timestamptz,
+    fin             timestamptz,
+    completado_por  text CHECK (completado_por IN ('profe', 'admin', 'documento')),
+    PRIMARY KEY (profe_id, paso_id),
+    CHECK (fin IS NULL OR inicio IS NULL OR fin >= inicio),
+    CHECK (estado <> 'hecho' OR fin IS NOT NULL),
+    CHECK (estado = 'pendiente' OR inicio IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS progreso_paso_paso_idx ON progreso_paso (paso_id);
+CREATE INDEX IF NOT EXISTS progreso_paso_estado_idx ON progreso_paso (estado);
+
+CREATE TABLE IF NOT EXISTS tipo_documento (
+    id           integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre       text NOT NULL UNIQUE,
+    descripcion  text
+);
+
+CREATE TABLE IF NOT EXISTS documento (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    profe_id           uuid    NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
+    paso_id            integer REFERENCES paso(id),   -- paso que completa (opcional)
+    tipo_documento_id  integer NOT NULL REFERENCES tipo_documento(id),
+    storage_path       text    NOT NULL UNIQUE,       -- ruta en el bucket (RustFS en local, GCS en GCP)
+    nombre_fichero     text    NOT NULL,
+    metadatos          jsonb   NOT NULL DEFAULT '{}'::jsonb, -- atributos propios de cada tipo
+    estado             text    NOT NULL DEFAULT 'subido' CHECK (estado IN ('subido', 'validado', 'rechazado')),
+    subido_en          timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS documento_profe_idx ON documento (profe_id);
+CREATE INDEX IF NOT EXISTS documento_estado_idx ON documento (estado);  -- bandeja de documentos por revisar
+
+CREATE TABLE IF NOT EXISTS evento (
+    id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    profe_id  uuid NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
+    tipo      text NOT NULL CHECK (tipo IN ('login', 'paso_hecho', 'doc_subido', 'ayuda')),
+    payload   jsonb NOT NULL DEFAULT '{}'::jsonb,     -- sin datos personales
+    ts        timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS evento_profe_ts_idx ON evento (profe_id, ts DESC);
+CREATE INDEX IF NOT EXISTS evento_tipo_ts_idx ON evento (tipo, ts DESC);
+
+CREATE TABLE IF NOT EXISTS interaccion (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    profe_id   uuid NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
+    usuario_id integer REFERENCES usuario_equipo(id) ON DELETE SET NULL, -- nulo en recordatorios automáticos
+    canal      text NOT NULL CHECK (canal IN ('whatsapp', 'email', 'llamada', 'recordatorio')),
+    resumen    text,
+    ts         timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS interaccion_profe_ts_idx ON interaccion (profe_id, ts DESC);
+
+COMMIT;

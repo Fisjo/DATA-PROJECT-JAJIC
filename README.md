@@ -104,6 +104,7 @@ erDiagram
   PROFE ||--o{ PROGRESO_PASO : avanza
   PASO ||--o{ PROGRESO_PASO : "registra"
   PROFE ||--o{ DOCUMENTO : sube
+  TIPO_DOCUMENTO ||--o{ DOCUMENTO : clasifica
   PASO |o--o{ DOCUMENTO : "completa (opcional)"
   PROFE ||--o{ EVENTO : genera
   PROFE ||--o{ INTERACCION : "con el equipo"
@@ -116,6 +117,7 @@ erDiagram
   RUTA {
     int id PK
     int programa_id FK
+    text pais "IE por defecto; permite añadir otros países"
     text nombre
     bool activa
   }
@@ -127,6 +129,8 @@ erDiagram
     text descripcion
     int dias_esperados
     bool requiere_documento
+    text hito_codigo "nulo si no es hito; los hitos se comparan con el histórico"
+    bool activo "los pasos usados se archivan, nunca se borran"
   }
   RECURSO {
     int id PK
@@ -163,8 +167,10 @@ erDiagram
     uuid id PK
     uuid profe_id FK
     int paso_id FK
-    text gcs_path
+    int tipo_documento_id FK
+    text storage_path "ruta en el bucket (RustFS en local, GCS en GCP)"
     text nombre_fichero
+    jsonb metadatos "atributos propios de cada tipo de documento"
     text estado "subido|validado|rechazado"
     timestamptz subido_en
   }
@@ -183,6 +189,11 @@ erDiagram
     text resumen
     timestamptz ts
   }
+  TIPO_DOCUMENTO {
+    int id PK
+    text nombre "título, certificado de inglés, notas…"
+    text descripcion
+  }
   USUARIO_EQUIPO {
     int id PK
     text email UK
@@ -193,6 +204,8 @@ erDiagram
 - `EVENTO` es el log de todo lo que pasa: alimenta la inactividad, el semáforo y el export a BigQuery.
 - Las rutas son **plantillas editables**: el admin crea pasos y recursos sin tocar código ("que podamos adaptarlo").
 - Duración de un paso = `progreso_paso.fin - progreso_paso.inicio`.
+- `profe.ruta_id` es una ruta fija: una profe no cambia de programa (pendiente de confirmar en [docs/preguntas-empresa.md](docs/preguntas-empresa.md)).
+- `hito_codigo` enlaza los pasos con los hitos del histórico de la empresa (p. ej. `primera_oferta`), que son menos y más gruesos que nuestros pasos.
 
 ---
 
@@ -203,10 +216,9 @@ Hoy el repo tiene este README, `docs/`, `data/`, `AGENTS.md`, `CLAUDE.md`, `plan
 ```
 backend/            API FastAPI (app/, tests/, alembic/, Dockerfile)
 frontend/           React: /app (profe, móvil) y /admin (equipo, escritorio)
-db/seed/            Datos ficticios (profes, rutas, eventos históricos)
+db/                 Entorno local de datos: Postgres + bucket S3, scripts SQL con datos ficticios y PDFs (ver db/README.md)
 infra/              Terraform (Cloud Run, Cloud SQL, GCS, BigQuery, Scheduler, IAM)
 docs/               Preguntas a la empresa, arquitectura, costes, decisiones
-docker-compose.yml  Entorno local: PostgreSQL 16 + backend + frontend
 .github/            Workflows de CI/CD y plantilla de PR
 data/               Histórico real seudonimizado de la empresa (solo referencia, ver AGENTS.md §5)
 AGENTS.md           Reglas para agentes de IA (Codex y Claude Code), basadas en la sección 7
@@ -217,7 +229,7 @@ plan.md             Hoja de ruta y tablero de tareas compartido (personas y agen
 
 ## 6. Pendiente de montar (en este orden)
 
-1. **`docker-compose.yml`** con PostgreSQL 16 (hito 14-21 dic) para trabajar el modelo en local; después se añaden backend y frontend para levantar todo con `docker compose up`.
+1. ~~Entorno local de datos~~ **Hecho** en `db/` (Postgres 16 + almacenamiento S3, ver [db/README.md](db/README.md)). Cuando existan backend y frontend se añadirán al compose para levantar todo con `docker compose up`.
 2. **CI** (GitHub Actions) en cada PR: `ruff` + `pytest` del backend contra un Postgres de servicio, `npm run lint` + `npm run build` del frontend, y `terraform fmt -check` + `terraform validate`.
 3. **CD** (a partir del 31 dic) en cada push a `main`: `terraform apply`, build de imágenes a Artifact Registry y `gcloud run deploy`. Autenticación con *Workload Identity Federation* (sin claves JSON) y variables del repo `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_SA_EMAIL`.
 4. **Plantilla de PR** y **`AGENTS.md`** con las reglas de la sección 7.

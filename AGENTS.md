@@ -7,7 +7,7 @@ Este archivo es la **fuente única de reglas** del proyecto. Codex lo lee direct
 - **Vistas:** `/app` para la profe (móvil, prioridad 1) y `/admin` para el equipo (escritorio, prioridad 2), más "los datos detrás" (histórico de eventos y duración de cada paso).
 - **Programas:** Crèche, Primaria y Secundaria, cada uno con su ruta de pasos (README §1).
 - **Valoran:** que funcione con un enlace, bajo coste, fácil de mantener, adaptable y **que cuide la privacidad**.
-- **Documentos de referencia:** [README.md](README.md) (requisitos, arquitectura, modelo de datos) · [plan.md](plan.md) (hoja de ruta y tareas) · [docs/decisiones.md](docs/decisiones.md) · [docs/preguntas-empresa.md](docs/preguntas-empresa.md) · [docs/libreta.md](docs/libreta.md) (notas de reuniones).
+- **Documentos de referencia:** [README.md](README.md) (requisitos, arquitectura, modelo de datos) · [plan.md](plan.md) (hoja de ruta y tareas) · [db/README.md](db/README.md) (entorno local de datos) · [docs/decisiones.md](docs/decisiones.md) · [docs/preguntas-empresa.md](docs/preguntas-empresa.md) · [docs/libreta.md](docs/libreta.md) (notas de reuniones).
 
 ## 2. Antes de empezar una tarea
 1. Lee `plan.md` y elige una tarea en estado `[ ]` (respeta el orden de fases; no empieces una tarea que dependa de otra sin terminar).
@@ -16,13 +16,13 @@ Este archivo es la **fuente única de reglas** del proyecto. Codex lo lee direct
 4. Una tarea = una issue en GitHub Projects = una rama = un PR pequeño.
 
 ## 3. Stack
-Python 3.12 + FastAPI + SQLAlchemy + Alembic · React + Vite + TypeScript + Tailwind · PostgreSQL 16 · Docker Compose en local · Terraform · GitHub Actions · GCP (Cloud Run, Cloud SQL, Cloud Storage, BigQuery, Cloud Scheduler + Run Job, Secret Manager, Artifact Registry).
+Python 3.12 + FastAPI + SQLAlchemy + Alembic · React + Vite + TypeScript + Tailwind · PostgreSQL 16 · Docker Compose en local (`db/`: Postgres 16 + RustFS como S3) · Terraform · GitHub Actions · GCP (Cloud Run, Cloud SQL, Cloud Storage, BigQuery, Cloud Scheduler + Run Job, Secret Manager, Artifact Registry).
 Login: hasta el 14 ene, selector de usuario de demo; después Firebase Auth / Identity Platform (roles `profe` / `admin`).
 
 ## 4. Reglas del código (README §7, obligatorias)
 1. **Privacidad:** los datos personales solo en `profe_datos_personales`; nunca en logs, eventos, BigQuery ni fixtures. Fuera de esa tabla, la profe es su `id`/`codigo`.
 2. **Solo datos ficticios** en desarrollo. Nada de secretos en el repo: variables de entorno en local, Secret Manager en GCP.
-3. **Esquema solo por migraciones Alembic**; si cambia el modelo, se actualiza el ER del README en el mismo PR.
+3. **Esquema solo por migraciones Alembic**; si cambia el modelo, se actualiza el ER del README en el mismo PR. *Transitorio:* el equipo aún no ha decidido si usa Alembic (plan.md F1.6); mientras tanto el esquema vive en `db/00_schema.sql` y se cambia ahí (más el ER del README y, si hace falta, los SQL de datos) en el mismo PR.
 4. **Infra solo por Terraform**, nada creado a mano en la consola de GCP.
 5. **Rutas configurables:** pasos y recursos salen de la BBDD, no se hardcodean.
 6. Lógica no trivial (semáforo, duraciones, permisos, subida de ficheros) lleva al menos un test.
@@ -30,8 +30,8 @@ Login: hasta el 14 ene, selector de usuario de demo; después Firebase Auth / Id
 
 ## 5. Datos y privacidad
 - `data/DatosDataProject.csv` (y `.xlsx`) es el **histórico real de la empresa, seudonimizado** (códigos tipo `Profe NNNN`). Es **solo de referencia**: para calcular duraciones agregadas (p50/p90 por paso, embudo, abandono) y para calibrar el seed ficticio.
-- **Prohibido** copiar filas o códigos de `data/` a `db/seed/`, tests, fixtures, logs, ejemplos de documentación, BigQuery o prompts a servicios externos. Fuera de `data/` solo pueden aparecer **agregados** (medianas, percentiles, conteos).
-- El seed (`db/seed/`) genera profes **inventadas** con códigos nuevos; las duraciones se muestrean de la distribución agregada.
+- **Prohibido** copiar filas o códigos de `data/` a `db/`, tests, fixtures, logs, ejemplos de documentación, BigQuery o prompts a servicios externos. Fuera de `data/` solo pueden aparecer **agregados** (medianas, percentiles, conteos).
+- El seed (`db/01_referencia.sql`, `db/02_profes.sql`, `db/03_actividad.sql`) genera profes **inventadas** (`F001`–`F300`); las duraciones se muestrean de la distribución agregada. Son **solo para desarrollo y demo**: borran datos al empezar y se niegan a ejecutarse si hay profes con otro código. No los uses contra datos reales.
 - BigQuery y cualquier export solo llevan `codigo` de profe: nunca nombre, email, teléfono, CV, notas de llamada ni conversaciones.
 - Vídeos (Vimeo) y enlaces de ejemplo en desarrollo.
 
@@ -39,7 +39,8 @@ Login: hasta el 14 ene, selector de usuario de demo; después Firebase Auth / Id
 La ruta del proyecto tiene espacios: ponla siempre entre comillas. Los comandos se irán activando a medida que exista cada parte:
 
 ```bash
-docker compose up -d                       # PostgreSQL 16 (+ backend y frontend cuando existan)
+bash db/cargar.sh                          # reinicia la BBDD local, carga los datos ficticios y sube los PDFs al bucket (borra todo lo local)
+cd db && docker compose up -d              # solo levanta Postgres 16 + RustFS (S3), sin tocar los datos
 cd backend && source .venv/Scripts/activate  # venv en Git Bash para Windows (Scripts, no bin)
 ruff check . && ruff format --check .      # lint backend
 pytest                                     # tests backend (contra Postgres)
