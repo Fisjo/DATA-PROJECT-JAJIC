@@ -45,6 +45,8 @@ ruff check . && ruff format --check .      # lint backend
 pytest                                     # tests backend (contra Postgres)
 alembic upgrade head                       # aplicar migraciones
 alembic revision --autogenerate -m "…"     # nueva migración (revisarla a mano)
+cd frontend && npm install                 # dependencias del frontend (la primera vez)
+cd frontend && npm run dev                 # frontend en local: http://localhost:5173/app
 cd frontend && npm run lint && npm run build
 cd infra && terraform fmt -check && terraform validate
 ```

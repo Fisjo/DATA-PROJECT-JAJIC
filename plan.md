@@ -49,16 +49,24 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
   Hecho cuando: test de alta crea la profe, su PII solo en `profe_datos_personales` y su progreso en el primer paso.
 - [ ] **F2.3** API del tracker: progreso de la profe, marcar paso como hecho, registro de `evento` en cada acción. · R1, R6
   Hecho cuando: test de marcar paso cierra el actual (`fin`), abre el siguiente y genera `evento` sin PII.
+  Notas: el backend debe impedir marcar como hecho un paso con `requiere_documento` sin documento subido (el frontend de prueba no lo bloquea). Acordar si `fecha_registro` se devuelve con zona horaria (el frontend la pasa a fecha local).
 - [ ] **F2.4** Lógica de duraciones y semáforo (README §2: Parado ≥14 días sin actividad o > p90; Más lento > p50; si no hay histórico, `dias_esperados`). · R6
   Hecho cuando: tests unitarios cubren los tres estados y el caso sin histórico.
 - [ ] **F2.5** Subida de documentos: metadatos en BBDD, fichero en almacenamiento local (interfaz preparada para GCS); estados subido/validado/rechazado ("en revisión" para la profe); un documento puede completar un paso. · R1, R6
   Hecho cuando: tests de subida, validación y paso completado por documento.
+  Notas: comprobar en el backend el tipo (PDF o imagen) y el tamaño máximo del fichero, con test; el `accept` del frontend es solo una pista para el móvil.
 - [ ] **F2.6** Pedir ayuda: endpoint que registra `evento` + `interaccion` y envía email (mock en local). · R1
   Hecho cuando: test que comprueba el evento y que el email de prueba no lleva datos sensibles innecesarios.
-- [ ] **F2.7** `frontend/` esqueleto React + Vite + TS + Tailwind, rutas `/app` y `/admin`, servicio en docker compose. · R7
+- [~] **F2.7** `frontend/` esqueleto React + Vite + TS + Tailwind, rutas `/app` y `/admin`, servicio en docker compose. · R7 `(Jana · Jana)`
   Hecho cuando: `npm run lint && npm run build` en verde y `docker compose up` sirve ambas rutas.
+  Notas: hecho el esqueleto, `frontend/Dockerfile` (nginx en el puerto 8080) y el tema del diseño. Falta añadir el servicio a `docker-compose.yml` cuando exista (F0.3).
 - [ ] **F2.8** `/app` (375 px): Mi tracker (hecho · estoy aquí · pendiente, qué viene después), recursos del paso (Vimeo embebido, enlaces, materiales), subir documento, botón pedir ayuda. · R5, R7
   Hecho cuando: recorrido completo de una profe del seed en móvil (375 px) sin textos en inglés.
+  - [~] **F2.8a** Pantallas de `/app` con datos de prueba en el frontend (Login de demo, Mi proceso con "¿Voy bien?", Mi camino, Detalle de paso, Ayuda y Ayuda enviada), según el diseño del canvas "Wireframe · Tracker de la profe (móvil)". `(Jana · Jana)`
+    Hecho cuando: recorrido completo de los 3 perfiles ficticios a 375 px, sin textos en inglés.
+    Notas: el contrato con la API está en `frontend/src/api/tipos.ts`. Los datos de prueba (`frontend/src/mocks/`) son inventados. Campos nuevos pendientes de acordar con el equipo: `depende_de`, `fecha_real`/`fecha_registro`, tareas del paso, bloque `voy_bien` y semáforo con p75.
+  - [ ] **F2.8b** Conectar `/app` con la API real: sustituir `clienteMock` en `frontend/src/api/cliente.ts`. Depende de F2.3, F2.4, F2.5 y F2.6.
+  - [ ] **F2.8c** Diseñar y construir las pestañas Aula y Papeles (hoy muestran "Próximamente").
 - [ ] **F2.9** `/admin` mínimo: alta de profe y lista de profes con programa, paso, días en el paso y semáforo. · R7
   Hecho cuando: el admin da de alta una profe y la ve en la lista con su semáforo.
 - [ ] **F2.10** CI en GitHub Actions: `ruff` + `pytest` (Postgres de servicio) y `npm run lint` + `npm run build` en cada PR.
