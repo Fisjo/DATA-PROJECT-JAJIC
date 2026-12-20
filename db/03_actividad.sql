@@ -115,10 +115,19 @@ JOIN tipo_documento td ON td.nombre = d.tipo;
 -- ------------------------------------------------------------
 
 CREATE TEMP TABLE tmp_ayuda ON COMMIT DROP AS
-SELECT t.profe_id, t.alta + (t.ua - t.alta) * random() AS ts, t.paso_id, t.paso,
-       (ARRAY['duda_paso', 'documento', 'otro'])[1 + floor(random() * 3)::int] AS motivo
-FROM tmp_pr t
-CROSS JOIN LATERAL generate_series(1, t.n_ayuda) g;
+-- Si ya terminó la ruta, el último acceso puede ser posterior al fin del último paso.
+WITH peticiones AS MATERIALIZED (
+    SELECT t.profe_id, t.alta + (least(t.ua, ultimo.fin) - t.alta) * random() AS ts,
+           (ARRAY['duda_paso', 'documento', 'otro'])[1 + floor(random() * 3)::int] AS motivo
+    FROM tmp_pr t
+    JOIN progreso_paso ultimo ON ultimo.profe_id = t.profe_id AND ultimo.paso_id = t.paso_id
+    CROSS JOIN LATERAL generate_series(1, t.n_ayuda) g
+)
+SELECT a.profe_id, a.ts, g.paso_id, s.nombre AS paso, a.motivo
+FROM peticiones a
+JOIN progreso_paso g ON g.profe_id = a.profe_id
+    AND g.inicio <= a.ts AND (g.fin IS NULL OR a.ts < g.fin)
+JOIN paso s ON s.id = g.paso_id;
 
 -- ------------------------------------------------------------
 -- Eventos (se insertan en orden cronológico)
