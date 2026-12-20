@@ -41,13 +41,15 @@ La ruta del proyecto tiene espacios: ponla siempre entre comillas. Los comandos 
 ```bash
 bash db/cargar.sh                          # reinicia la BBDD local, carga los datos ficticios y sube los PDFs al bucket (borra todo lo local)
 cd db && docker compose up -d              # solo levanta Postgres 16 + RustFS (S3), sin tocar los datos
+cd backend && uv sync                      # crea backend/.venv con Python 3.12 y las dependencias (la primera vez y al cambiar uv.lock)
 cd backend && source .venv/Scripts/activate  # venv en Git Bash para Windows (Scripts, no bin)
+uvicorn app.main:app --reload              # API en local: http://localhost:8000/docs (con la BBDD de db/ levantada)
 ruff check . && ruff format --check .      # lint backend
 pytest                                     # tests backend (contra Postgres)
 alembic upgrade head                       # aplicar migraciones
 alembic revision --autogenerate -m "…"     # nueva migración (revisarla a mano)
 cd frontend && npm install                 # dependencias del frontend (la primera vez)
-cd frontend && npm run dev                 # frontend en local: http://localhost:5173/app
+cd frontend && npm run dev                 # frontend en local: http://localhost:5173/app y /admin (Vite pasa /api a :8000)
 cd frontend && npm run lint && npm run build
 cd infra && terraform fmt -check && terraform validate
 ```

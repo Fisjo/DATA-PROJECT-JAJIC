@@ -44,8 +44,10 @@ CREATE TABLE IF NOT EXISTS recurso (
     id       integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     paso_id  integer NOT NULL REFERENCES paso(id),
     tipo     text    NOT NULL CHECK (tipo IN ('video', 'enlace', 'material')),
-    titulo   text    NOT NULL,
-    url      text    NOT NULL
+    titulo        text    NOT NULL,
+    url           text,                               -- vídeo o enlace (y materiales externos)
+    storage_path  text UNIQUE,                        -- material subido al bucket desde /admin (RustFS en local, GCS en GCP)
+    CHECK (url IS NOT NULL OR storage_path IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS recurso_paso_idx ON recurso (paso_id);
 
@@ -58,6 +60,10 @@ CREATE TABLE IF NOT EXISTS usuario_equipo (
     email  text NOT NULL UNIQUE,                      -- dato personal del equipo, no de las profes
     rol    text NOT NULL DEFAULT 'admin' CHECK (rol IN ('admin', 'equipo'))
 );
+
+-- Numeración de los códigos de las profes dadas de alta desde el panel (p. ej. P0001).
+-- Una secuencia no devuelve dos veces el mismo número: un código nunca se reutiliza.
+CREATE SEQUENCE IF NOT EXISTS profe_codigo_seq;
 
 CREATE TABLE IF NOT EXISTS profe (
     id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -121,7 +127,7 @@ CREATE INDEX IF NOT EXISTS documento_estado_idx ON documento (estado);  -- bande
 CREATE TABLE IF NOT EXISTS evento (
     id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     profe_id  uuid NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
-    tipo      text NOT NULL CHECK (tipo IN ('login', 'paso_hecho', 'doc_subido', 'ayuda')),
+    tipo      text NOT NULL CHECK (tipo IN ('login', 'paso_hecho', 'doc_subido', 'ayuda', 'alta', 'estado', 'doc_revisado')),
     payload   jsonb NOT NULL DEFAULT '{}'::jsonb,     -- sin datos personales
     ts        timestamptz NOT NULL DEFAULT now()
 );

@@ -1,14 +1,29 @@
-import { Link } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { LayoutAdmin } from './LayoutAdmin'
+import { Alta } from './paginas/Alta'
+import { Cursos } from './paginas/Cursos'
+import { Documentos } from './paginas/Documentos'
+import { EditorRuta } from './paginas/EditorRuta'
+import { FichaProfe } from './paginas/FichaProfe'
+import { LoginAdmin } from './paginas/LoginAdmin'
+import { Profes } from './paginas/Profes'
+import { Resumen } from './paginas/Resumen'
 
-/** /admin: panel del equipo (escritorio). Se construye en F2.9 y F3.4-F3.6. */
+/** /admin: panel del equipo (escritorio, ≥ 1280 px; usable desde 1024 px). */
 export function Admin() {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-crema p-10 text-center">
-      <h1 className="m-0 font-titulo text-3xl font-normal text-tinta">Panel del equipo</h1>
-      <p className="m-0 text-base text-texto">En construcción.</p>
-      <Link to="/app/login" className="text-sm font-bold text-coral">
-        Ir a la vista de la profe
-      </Link>
-    </div>
+    <Routes>
+      <Route path="login" element={<LoginAdmin />} />
+      <Route element={<LayoutAdmin />}>
+        <Route index element={<Resumen />} />
+        <Route path="profes" element={<Profes />} />
+        <Route path="profes/:id" element={<FichaProfe />} />
+        <Route path="alta" element={<Alta />} />
+        <Route path="cursos" element={<Cursos />} />
+        <Route path="cursos/:rutaId" element={<EditorRuta />} />
+        <Route path="documentos" element={<Documentos />} />
+        <Route path="*" element={<Navigate to="/admin" replace />} />
+      </Route>
+    </Routes>
   )
 }
