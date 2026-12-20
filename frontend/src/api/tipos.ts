@@ -10,7 +10,12 @@
  * Paso.siguiente_accion y el bloque VoyBien.
  */
 
-export type Programa = 'creche' | 'primaria' | 'secundaria'
+/**
+ * Clave del programa tal como venga de la BBDD ("creche", "primaria", "secundaria"…).
+ * Es texto libre a propósito: un programa o país nuevo no debe obligar a tocar el código (R5).
+ * Para mostrarlo se usa siempre `programa_texto`.
+ */
+export type Programa = string
 
 export type EstadoPaso = 'hecho' | 'en_curso' | 'pendiente'
 
