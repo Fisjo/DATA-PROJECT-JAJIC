@@ -33,7 +33,8 @@ export function LayoutProfe() {
       tracker,
       pasoActual: tracker.pasos.find((p) => p.estado === 'en_curso') ?? null,
       marcarHecho: async (pasoId, fechaReal) => setTracker(await api.marcarPasoHecho(profeId, pasoId, fechaReal)),
-      subirDocumento: async (pasoId, fichero) => setTracker(await api.subirDocumento(profeId, pasoId, fichero)),
+      subirDocumento: async (documentoId, fichero) =>
+        setTracker(await api.subirDocumento(profeId, documentoId, fichero)),
       pedirAyuda: () => api.pedirAyuda(profeId),
       salir,
     }
@@ -56,7 +57,7 @@ export function LayoutProfe() {
 
   return (
     <TrackerContext.Provider value={contexto}>
-      <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-crema shadow-[0_0_0_1px_#efeae0]">
+      <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-crema shadow-[0_0_0_1px_var(--color-linea)]">
         <main className="flex flex-1 flex-col">
           <Outlet />
         </main>

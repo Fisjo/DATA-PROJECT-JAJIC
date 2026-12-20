@@ -49,7 +49,7 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
   Hecho cuando: test de alta crea la profe, su PII solo en `profe_datos_personales` y su progreso en el primer paso.
 - [ ] **F2.3** API del tracker: progreso de la profe, marcar paso como hecho, registro de `evento` en cada acción. · R1, R6
   Hecho cuando: test de marcar paso cierra el actual (`fin`), abre el siguiente y genera `evento` sin PII.
-  Notas: el backend debe impedir marcar como hecho un paso con `requiere_documento` sin documento subido (el frontend de prueba no lo bloquea). Acordar si `fecha_registro` se devuelve con zona horaria (el frontend la pasa a fecha local).
+  Notas: el backend debe impedir marcar como hecho un paso con documentos obligatorios sin subir (el frontend de prueba no lo bloquea). Acordar si `fecha_registro` se devuelve con zona horaria (el frontend la pasa a fecha local).
 - [ ] **F2.4** Lógica de duraciones y semáforo (README §2: Parado ≥14 días sin actividad o > p90; Más lento > p50; si no hay histórico, `dias_esperados`). · R6
   Hecho cuando: tests unitarios cubren los tres estados y el caso sin histórico.
 - [ ] **F2.5** Subida de documentos: metadatos en BBDD, fichero en almacenamiento local (interfaz preparada para GCS); estados subido/validado/rechazado ("en revisión" para la profe); un documento puede completar un paso. · R1, R6
@@ -62,11 +62,19 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
   Notas: hecho el esqueleto, `frontend/Dockerfile` (nginx en el puerto 8080) y el tema del diseño. Falta añadir el servicio a `docker-compose.yml` cuando exista (F0.3).
 - [ ] **F2.8** `/app` (375 px): Mi tracker (hecho · estoy aquí · pendiente, qué viene después), recursos del paso (Vimeo embebido, enlaces, materiales), subir documento, botón pedir ayuda. · R5, R7
   Hecho cuando: recorrido completo de una profe del seed en móvil (375 px) sin textos en inglés.
-  - [~] **F2.8a** Pantallas de `/app` con datos de prueba en el frontend (Login de demo, Mi proceso con "¿Voy bien?", Mi camino, Detalle de paso, Ayuda y Ayuda enviada), según el diseño del canvas "Wireframe · Tracker de la profe (móvil)". `(Jana · Jana)`
-    Hecho cuando: recorrido completo de los 3 perfiles ficticios a 375 px, sin textos en inglés.
+  Diseños: `docs/diseno/` (9 pantallas, PNG + HTML). Una subtarea = un PR, en este orden (excepción: F2.8a y F2.8b van juntas en el mismo PR, porque los tests llegaron antes del primer commit y comparten archivos):
+  - [~] **F2.8a** Pantallas base con datos de prueba: Login de demo, Mi proceso con "¿Voy bien?", Mi camino, Detalle de paso, Ayuda y Ayuda enviada. Colores como tokens de Tailwind sacados del HTML. El semáforo llega ya calculado en los datos (no se calcula en el frontend). `(Jana · Jana)` · R5, R7
+    Hecho cuando: los 3 perfiles se recorren a 375 px sin textos en inglés; ningún color suelto fuera de `@theme` (`frontend/src/index.css`); ningún cálculo de semáforo en `frontend/src`; `docs/diseno/` con las 9 pantallas; `npm run lint && npm run build` en verde.
     Notas: el contrato con la API está en `frontend/src/api/tipos.ts`. Los datos de prueba (`frontend/src/mocks/`) son inventados. Campos nuevos pendientes de acordar con el equipo: `depende_de`, `fecha_real`/`fecha_registro`, tareas del paso, bloque `voy_bien` y semáforo con p75.
-  - [ ] **F2.8b** Conectar `/app` con la API real: sustituir `clienteMock` en `frontend/src/api/cliente.ts`. Depende de F2.3, F2.4, F2.5 y F2.6.
-  - [ ] **F2.8c** Diseñar y construir las pestañas Aula y Papeles (hoy muestran "Próximamente").
+  - [~] **F2.8b** Tests del frontend con Vitest: fechas, marcar paso (guarda `fecha_real` y `fecha_registro`, no deja fechas futuras ni anteriores al inicio), barra "¿Voy bien?", y que las pantallas pintan pasos, nombres y total desde los datos con cualquier ruta. `(Jana · Jana)` · R5, R6
+    Hecho cuando: `npm test` en verde con esos casos y apuntado en AGENTS.md §6.
+  - [~] **F2.8c** Aula (`/app/aula`): recursos del paso actual primero y "Otros pasos" con su nº de recursos, todo sacado de `paso.recursos`. `(Jana · Jana)` · R5, R7
+    Hecho cuando: funciona con los 3 perfiles a 375 px, la pestaña Aula queda marcada y hay test del orden y los contadores.
+  - [~] **F2.8d** Papeles (`/app/papeles`): documentos por paso con su estado (Validado, En revisión, Rechazado, Pendiente, Aún no toca) y subida. Necesita varios documentos por paso en el contrato (pendiente de acordar con el equipo). `(Jana · Jana)` · R1, R5, R7
+    Notas: hecho con el contrato propuesto `Paso.documentos: DocumentoPaso[]` (`id`, `titulo`, `obligatorio`, `estado` pendiente/subido/validado/rechazado, `nombre_fichero`, `subido_en`) en `frontend/src/api/tipos.ts`. Si el equipo decide otro modelo, cambian el contrato y el mock, no las pantallas.
+    Hecho cuando: funciona con los 3 perfiles a 375 px, una subida se ve en Papeles y en el Detalle, y hay tests de los contadores y los grupos.
+  - [ ] **F2.8e** Conectar `/app` con la API real: sustituir `clienteMock` en `frontend/src/api/cliente.ts`, URL en `VITE_API_URL`. Los errores de la API se traducen a un mensaje en español (hoy `DetallePaso.tsx` y `LayoutProfe.tsx` muestran `e.message` tal cual). Depende de F2.3, F2.4, F2.5 y F2.6.
+    Hecho cuando: una profe del seed hace el recorrido completo contra la API local a 375 px (cumple el "Hecho cuando" de F2.8).
 - [ ] **F2.9** `/admin` mínimo: alta de profe y lista de profes con programa, paso, días en el paso y semáforo. · R7
   Hecho cuando: el admin da de alta una profe y la ve en la lista con su semáforo.
 - [ ] **F2.10** CI en GitHub Actions: `ruff` + `pytest` (Postgres de servicio) y `npm run lint` + `npm run build` en cada PR.

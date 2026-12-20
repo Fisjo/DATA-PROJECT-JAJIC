@@ -9,9 +9,9 @@ export interface ClienteApi {
   listarPerfilesDemo(): Promise<PerfilDemo[]>
   obtenerTracker(profeId: string): Promise<Tracker>
   marcarPasoHecho(profeId: string, pasoId: number, fechaReal: string): Promise<Tracker>
-  subirDocumento(profeId: string, pasoId: number, fichero: File): Promise<Tracker>
+  subirDocumento(profeId: string, documentoId: number, fichero: File): Promise<Tracker>
   pedirAyuda(profeId: string): Promise<AvisoAyuda>
 }
 
-// F2.8b: sustituir por un cliente que haga fetch a la API real.
+// F2.8e: sustituir por un cliente que haga fetch a la API real.
 export const api: ClienteApi = clienteMock

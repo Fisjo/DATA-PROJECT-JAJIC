@@ -1,10 +1,12 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import type { Paso, Recurso } from '../../api/tipos'
-import { BotonSecundario, Cabecera, Tarjeta } from '../../componentes/Basicos'
+import { Cabecera, Tarjeta } from '../../componentes/Basicos'
+import { BotonSubir, ChipDocumento } from '../../componentes/Documentos'
 import { IconoPlay, IconoVolver } from '../../componentes/Iconos'
 import { aFechaLocal, fechaCorta, hoyISO } from '../../fechas'
 import { useTracker } from '../contexto'
+import { estadoVisible, puedeSubir } from '../documentos'
 
 /** Id de Vimeo a partir de su URL (vimeo.com/123 o player.vimeo.com/video/123). */
 function idVimeo(url: string): string | null {
@@ -23,14 +25,14 @@ function VideoPrincipal({ recurso }: { recurso: Recurso }) {
           title={recurso.titulo}
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
-          className="aspect-video w-full rounded-2xl border-0 bg-[#3B3B3B]"
+          className="aspect-video w-full rounded-2xl border-0 bg-video"
         />
       ) : (
         <button
           type="button"
           onClick={() => (id ? setReproduciendo(true) : window.open(recurso.url, '_blank', 'noopener'))}
           aria-label={`Ver vídeo: ${recurso.titulo}`}
-          className="flex aspect-video w-full items-center justify-center rounded-2xl border-0 bg-[#3B3B3B]"
+          className="flex aspect-video w-full items-center justify-center rounded-2xl border-0 bg-video"
         >
           <span className="flex size-12 items-center justify-center rounded-full bg-white/92 text-tinta">
             <IconoPlay />
@@ -45,61 +47,36 @@ function VideoPrincipal({ recurso }: { recurso: Recurso }) {
   )
 }
 
-function SubirDocumento({ paso }: { paso: Paso }) {
-  const { subirDocumento } = useTracker()
-  const entrada = useRef<HTMLInputElement>(null)
-  const [subiendo, setSubiendo] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const doc = paso.documento
-
-  const alElegir = async (fichero: File | undefined) => {
-    if (!fichero) return
-    setSubiendo(true)
-    setError(null)
-    try {
-      await subirDocumento(paso.id, fichero)
-    } catch {
-      setError('No hemos podido subir el documento. Inténtalo de nuevo en un momento.')
-    } finally {
-      setSubiendo(false)
-      if (entrada.current) entrada.current.value = ''
-    }
-  }
-
-  const estadoDoc = doc
-    ? { subido: 'En revisión', validado: 'Validado', rechazado: 'Hay que repetirlo' }[doc.estado]
-    : null
-
+function DocumentosDelPaso({ paso }: { paso: Paso }) {
   return (
-    <div className="flex flex-col gap-1.5">
-    <Tarjeta className="flex items-center justify-between gap-3 py-2.5">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[15px] font-bold">{paso.documento_titulo}</span>
-        <span className="truncate text-xs text-suave">
-          {doc
-            ? `${estadoDoc} · ${doc.nombre_fichero}`
-            : `${paso.requiere_documento ? 'Necesario' : 'Opcional'} · PDF o foto · aún nada subido`}
-        </span>
-      </div>
-      <input
-        ref={entrada}
-        type="file"
-        accept="application/pdf,image/*"
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
-        onChange={(e) => alElegir(e.target.files?.[0])}
-      />
-      <BotonSecundario onClick={() => entrada.current?.click()} disabled={subiendo}>
-        {subiendo ? 'Subiendo…' : doc ? 'Cambiar' : 'Subir'}
-      </BotonSecundario>
-    </Tarjeta>
-    {error && (
-      <p role="alert" className="m-0 text-[13px] font-semibold text-coral-oscuro">
-        {error}
-      </p>
-    )}
-    </div>
+    <ul className="m-0 flex list-none flex-col gap-2.5 p-0" aria-label="Documentos de este paso">
+      {paso.documentos.map((doc) => {
+        const estado = estadoVisible(doc, paso)
+        const texto = doc.estado === 'pendiente' ? 'Subir' : doc.estado === 'rechazado' ? 'Subir otra vez' : 'Cambiar'
+        return (
+          <li key={doc.id}>
+            <Tarjeta className="flex items-center justify-between gap-3 py-2.5">
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="text-[15px] font-bold">{doc.titulo}</span>
+                {doc.estado === 'pendiente' ? (
+                  <span className="text-xs text-suave">
+                    {doc.obligatorio ? 'Necesario' : 'Opcional'} · PDF o foto · aún nada subido
+                  </span>
+                ) : (
+                  <span className="flex min-w-0 items-center gap-2">
+                    <ChipDocumento estado={estado} />
+                    <span className="truncate text-xs text-suave">{doc.nombre_fichero}</span>
+                  </span>
+                )}
+              </div>
+              {puedeSubir(doc, paso) && (
+                <BotonSubir documentoId={doc.id} tituloDocumento={doc.titulo} texto={texto} estilo="lila" />
+              )}
+            </Tarjeta>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -236,7 +213,7 @@ export function DetallePaso() {
           </Tarjeta>
         )}
 
-        {paso.documento_titulo && paso.estado === 'en_curso' && <SubirDocumento paso={paso} />}
+        {paso.documentos.length > 0 && paso.estado !== 'pendiente' && <DocumentosDelPaso paso={paso} />}
 
         <div className="min-h-2 flex-1" />
 

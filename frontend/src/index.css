@@ -1,7 +1,12 @@
 @import 'tailwindcss';
 
-/* Colores y fuentes del diseño (canvas "Wireframe · Tracker de la profe") */
+/*
+ * Colores y fuentes del diseño: valores exactos sacados de los HTML de docs/diseno/.
+ * Las pantallas usan SOLO estos nombres (bg-coral, text-suave…), nunca un #color suelto.
+ * Si el diseño cambia un color, se cambia aquí y en ningún otro sitio.
+ */
 @theme {
+  /* Fondo y texto */
   --color-crema: #fffdf9;
   --color-tinta: #2b2926;
   --color-texto: #4a463f;
@@ -9,22 +14,38 @@
   --color-borde: #e3ddce;
   --color-linea: #efeae0;
   --color-fondo-gris: #f0ede5;
+  --color-fondo-icono: #f7f3ea;
+  --color-video: #3b3b3b;
 
+  /* Coral: color principal (botones, paso actual) */
   --color-coral: #c24541;
   --color-coral-oscuro: #9a2e2a;
   --color-coral-claro: #fdeeec;
-  --color-sobre: #f4e8cb;
+  --color-coral-chip: #fbe9e7;
 
+  /* Sobre / miel: círculo de la flecha, "En revisión", "Va un poco más lento" */
+  --color-sobre: #f4e8cb;
+  --color-miel: #6b5a1e;
+
+  /* Rojo suave: "Rechazado", "Más largo de lo habitual" */
+  --color-rojo-claro: #f6dedc;
+  --color-rojo: #8f2e2b;
+
+  /* Salvia: hecho, dentro de lo normal */
   --color-salvia: #7b8e77;
   --color-salvia-media: #9db398;
   --color-salvia-claro: #dde8db;
   --color-salvia-rango: #d2dfd0;
   --color-salvia-oscuro: #3f5a3b;
 
-  --color-ambar-claro: #f8e6c4;
-  --color-ambar-oscuro: #7a4e0e;
-
+  /* Lila: botón secundario */
   --color-lila: #5b2a86;
+
+  /* Degradado de la cabecera (de izquierda a derecha) */
+  --color-degradado-1: #c24541;
+  --color-degradado-2: #cb6068;
+  --color-degradado-3: #d4838f;
+  --color-degradado-4: #d9bbd6;
 
   --font-sans: 'Figtree', system-ui, sans-serif;
   --font-titulo: 'Archivo Black', 'Arial Black', system-ui, sans-serif;
@@ -40,5 +61,11 @@ body {
 }
 
 .cabecera-degradado {
-  background: linear-gradient(100deg, #c24541 0%, #cb6068 45%, #d4838f 72%, #d9bbd6 100%);
+  background: linear-gradient(
+    100deg,
+    var(--color-degradado-1) 0%,
+    var(--color-degradado-2) 45%,
+    var(--color-degradado-3) 72%,
+    var(--color-degradado-4) 100%
+  );
 }
