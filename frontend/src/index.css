@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+
+/* Colores y fuentes del diseño (canvas "Wireframe · Tracker de la profe") */
+@theme {
+  --color-crema: #fffdf9;
+  --color-tinta: #2b2926;
+  --color-texto: #4a463f;
+  --color-suave: #6b675d;
+  --color-borde: #e3ddce;
+  --color-linea: #efeae0;
+  --color-fondo-gris: #f0ede5;
+
+  --color-coral: #c24541;
+  --color-coral-oscuro: #9a2e2a;
+  --color-coral-claro: #fdeeec;
+  --color-sobre: #f4e8cb;
+
+  --color-salvia: #7b8e77;
+  --color-salvia-media: #9db398;
+  --color-salvia-claro: #dde8db;
+  --color-salvia-rango: #d2dfd0;
+  --color-salvia-oscuro: #3f5a3b;
+
+  --color-ambar-claro: #f8e6c4;
+  --color-ambar-oscuro: #7a4e0e;
+
+  --color-lila: #5b2a86;
+
+  --font-sans: 'Figtree', system-ui, sans-serif;
+  --font-titulo: 'Archivo Black', 'Arial Black', system-ui, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--color-crema);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.cabecera-degradado {
+  background: linear-gradient(100deg, #c24541 0%, #cb6068 45%, #d4838f 72%, #d9bbd6 100%);
+}
