@@ -137,7 +137,8 @@ erDiagram
     int paso_id FK
     text tipo "video|enlace|material"
     text titulo
-    text url
+    text url "vídeo o enlace; nulo si es un fichero subido"
+    text storage_path "material subido al bucket desde /admin"
   }
   PROFE {
     uuid id PK
@@ -177,7 +178,7 @@ erDiagram
   EVENTO {
     bigint id PK
     uuid profe_id FK
-    text tipo "login|paso_hecho|doc_subido|ayuda"
+    text tipo "login|paso_hecho|doc_subido|ayuda|alta|estado|doc_revisado"
     jsonb payload
     timestamptz ts
   }
@@ -205,6 +206,7 @@ erDiagram
 - Las rutas son **plantillas editables**: el admin crea pasos y recursos sin tocar código ("que podamos adaptarlo").
 - Duración de un paso = `progreso_paso.fin - progreso_paso.inicio`.
 - `profe.ruta_id` es una ruta fija: una profe no cambia de programa (pendiente de confirmar en [docs/preguntas-empresa.md](docs/preguntas-empresa.md)).
+- El código de las profes dadas de alta desde el panel sale de la secuencia `profe_codigo_seq` (`P0001`…): nunca se reutiliza.
 - `hito_codigo` enlaza los pasos con los hitos del histórico de la empresa (p. ej. `primera_oferta`), que son menos y más gruesos que nuestros pasos.
 
 ---
