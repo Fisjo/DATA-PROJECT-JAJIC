@@ -43,14 +43,17 @@ docker compose up -d --build              # desde la raíz: frontend, Postgres 1
 docker compose ps -a                      # estado de los servicios
 docker compose down                       # conserva los volúmenes
 bash db/cargar.sh                         # solo para inicializar o reiniciar la demo: borra public y sincroniza los PDF
+cd backend && uv sync                      # crea backend/.venv con Python 3.12 y las dependencias (la primera vez y al cambiar uv.lock)
 cd backend && source .venv/Scripts/activate  # venv en Git Bash para Windows (Scripts, no bin)
+uvicorn app.main:app --reload              # API en local: http://localhost:8000/docs (con la BBDD de db/ levantada)
 ruff check . && ruff format --check .      # lint backend
 pytest                                     # tests backend (contra Postgres)
 alembic upgrade head                       # aplicar migraciones
 alembic revision --autogenerate -m "…"     # nueva migración (revisarla a mano)
 cd frontend && npm install                 # dependencias del frontend (la primera vez)
-cd frontend && npm run dev                 # frontend en local: http://localhost:5173/app
+cd frontend && npm run dev                 # frontend en local: http://localhost:5173/app y /admin (Vite pasa /api a :8000)
 cd frontend && npm run lint && npm run build
+cd frontend && npm test                    # tests del frontend (Vitest)
 cd infra && terraform fmt -check && terraform validate
 ```
 Si añades un comando nuevo al proyecto (script, target), apúntalo aquí en el mismo PR.

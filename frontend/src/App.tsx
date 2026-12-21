@@ -1,12 +1,13 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { Admin } from './admin/Admin'
 import { LayoutProfe } from './app/LayoutProfe'
+import { Aula } from './app/paginas/Aula'
 import { Ayuda, AyudaEnviada } from './app/paginas/Ayuda'
 import { Camino } from './app/paginas/Camino'
 import { DetallePaso } from './app/paginas/DetallePaso'
 import { Inicio } from './app/paginas/Inicio'
 import { Login } from './app/paginas/Login'
-import { Proximamente } from './app/paginas/Proximamente'
+import { Papeles } from './app/paginas/Papeles'
 
 function NoEncontrada() {
   return (
@@ -31,14 +32,9 @@ export default function App() {
           <Route path="paso/:pasoId" element={<DetallePaso />} />
           <Route path="ayuda" element={<Ayuda />} />
           <Route path="ayuda/enviada" element={<AyudaEnviada />} />
-          <Route
-            path="aula"
-            element={<Proximamente titulo="Aula" texto="Aquí tendrás todos los vídeos, enlaces y materiales del programa." />}
-          />
-          <Route
-            path="papeles"
-            element={<Proximamente titulo="Papeles" texto="Aquí verás todos tus documentos y en qué estado está cada uno." />}
-          />
+          <Route path="aula" element={<Aula />} />
+          <Route path="aula/:pasoId" element={<Aula />} />
+          <Route path="papeles" element={<Papeles />} />
         </Route>
         <Route path="/admin/*" element={<Admin />} />
         <Route path="*" element={<NoEncontrada />} />
