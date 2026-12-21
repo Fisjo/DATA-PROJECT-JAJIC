@@ -59,6 +59,16 @@ describe.each(todas.map((s) => [s.programa_texto, s.profe_id]))('%s', (_texto, p
     for (const tarea of actual.tareas) screen.getByText(tarea.titulo)
     screen.getByText(`${tracker.voy_bien!.dias_en_paso} días`)
     screen.getByText(actual.depende_de_texto)
+    expect(screen.getByRole('link', { name: 'Ver todos mis pasos' }).getAttribute('href')).toBe('/app/camino')
+  })
+
+  it('Mi proceso: aunque el paso actual no tenga tareas, se puede ir a Mi camino', async () => {
+    const tracker = await cliente.obtenerTracker(profeId)
+    const sinTareas = { ...tracker, pasos: tracker.pasos.map((p) => ({ ...p, tareas: [] })) }
+    pintar(<Inicio />, sinTareas)
+
+    expect(screen.queryByText('Esta fase')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Ver todos mis pasos' }).getAttribute('href')).toBe('/app/camino')
   })
 
   it('Mi camino: todos los pasos en orden, con el total y el paso actual marcado', async () => {

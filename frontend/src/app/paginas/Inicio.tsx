@@ -70,7 +70,8 @@ export function Inicio() {
           </Tarjeta>
         )}
 
-        {!pasoActual && (
+        {/* Sin tarjeta "Esta fase" (paso sin tareas o camino terminado), el enlace a Mi camino va suelto. */}
+        {!(pasoActual && pasoActual.tareas.length > 0) && (
           <Link to="/app/camino" className="self-center py-2.5 text-sm font-bold text-coral no-underline">
             Ver todos mis pasos
           </Link>
