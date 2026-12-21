@@ -1,12 +1,7 @@
+import { escalaVoyBien } from './escalaVoyBien'
 import type { EstadoSemaforo, VoyBien as DatosVoyBien } from '../api/tipos'
 import { Tarjeta, Titulo2 } from './Basicos'
-import { escalaVoyBien } from './escalaVoyBien'
-
-const chip: Record<EstadoSemaforo, { texto: string; clase: string }> = {
-  normal: { texto: 'Dentro de lo normal', clase: 'bg-salvia-claro text-salvia-oscuro' },
-  mas_lento: { texto: 'Va un poco más lento', clase: 'bg-sobre text-miel' },
-  parado: { texto: 'Más largo de lo habitual', clase: 'bg-rojo-claro text-rojo' },
-}
+import { ChipSemaforo } from './ChipSemaforo'
 
 const tranquilidad: Record<EstadoSemaforo, string | null> = {
   normal: null,
@@ -26,7 +21,7 @@ export function VoyBien({ datos, dependeDe }: { datos: DatosVoyBien; dependeDe: 
     <Tarjeta>
       <div className="flex flex-wrap items-center gap-2.5">
         <Titulo2>¿Voy bien?</Titulo2>
-        <span className={`rounded-xl px-2.5 py-1 text-xs font-bold ${chip[estado].clase}`}>{chip[estado].texto}</span>
+        <ChipSemaforo estado={estado} />
       </div>
       <p className="mt-1.5 mb-0 text-sm leading-5 text-texto">
         Llevas <strong>{dias(dias_en_paso)}</strong> en este paso. Lo normal es terminarlo entre{' '}
