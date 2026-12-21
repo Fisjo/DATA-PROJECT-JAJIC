@@ -71,6 +71,31 @@ export const IconoAyuda = (p: Props) => (
   </Svg>
 )
 
+export const IconoEnlace = (p: Props) => (
+  <Svg size={20} strokeWidth={2.4} {...p}>
+    <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />
+  </Svg>
+)
+
+export const IconoDocumento = (p: Props) => (
+  <Svg size={20} strokeWidth={2.4} {...p}>
+    <path d="M7 3h7l4 4v14H7z" />
+    <path d="M14 3v4h4M10 13h5M10 17h5" />
+  </Svg>
+)
+
+export const IconoSubir = (p: Props) => (
+  <Svg size={16} strokeWidth={3} {...p}>
+    <path d="M12 16V5M6.5 10.5L12 5l5.5 5.5M5 19h14" />
+  </Svg>
+)
+
+export const IconoSeguir = (p: Props) => (
+  <Svg size={18} strokeWidth={2.4} {...p}>
+    <path d="M9 6l6 6-6 6" />
+  </Svg>
+)
+
 export const IconoPlay = ({ size = 20, className }: Props) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
     <path d="M8 5v14l11-7z" />

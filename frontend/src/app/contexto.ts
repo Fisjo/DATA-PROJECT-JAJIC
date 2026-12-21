@@ -5,7 +5,7 @@ export interface ContextoTracker {
   tracker: Tracker
   pasoActual: Paso | null
   marcarHecho(pasoId: number, fechaReal: string): Promise<void>
-  subirDocumento(pasoId: number, fichero: File): Promise<void>
+  subirDocumento(documentoId: number, fichero: File): Promise<void>
   pedirAyuda(): Promise<AvisoAyuda>
   salir(): void
 }

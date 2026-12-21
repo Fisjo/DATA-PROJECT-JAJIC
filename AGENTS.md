@@ -49,6 +49,7 @@ alembic revision --autogenerate -m "…"     # nueva migración (revisarla a man
 cd frontend && npm install                 # dependencias del frontend (la primera vez)
 cd frontend && npm run dev                 # frontend en local: http://localhost:5173/app
 cd frontend && npm run lint && npm run build
+cd frontend && npm test                    # tests del frontend (Vitest)
 cd infra && terraform fmt -check && terraform validate
 ```
 Si añades un comando nuevo al proyecto (script, target), apúntalo aquí en el mismo PR.
