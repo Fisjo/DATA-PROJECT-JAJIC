@@ -1,12 +1,14 @@
 """Semáforo del progreso de una profe (README §2). Función pura: sin BBDD ni reloj.
 
 - Parado: ≥ 14 días sin actividad, o días en el paso actual > p90 del paso.
-- Más lento: días en el paso actual > p50 (mediana) del paso.
+- Más lento: días en el paso actual > p75 del paso (decisión del equipo, 21 dic; antes p50).
 - Normal: el resto.
 
-El p50/p90 sale de los `progreso_paso` cerrados de la BBDD (nunca de data/). Si no hay histórico
+El p50/p75/p90 sale de los `progreso_paso` cerrados de la BBDD (nunca de data/). Si no hay histórico
 suficiente (menos de `muestra_minima` pasos cerrados), se usa `paso.dias_esperados`:
-p50 = dias_esperados y p90 = 2 × dias_esperados (supuesto apuntado en docs/decisiones.md).
+p50 = dias_esperados, p75 = 1,5 × dias_esperados y p90 = 2 × dias_esperados (supuesto apuntado en
+docs/decisiones.md; el p75 sin histórico está pendiente de confirmar con la empresa y el tutor).
+El p50 se sigue devolviendo porque el panel lo enseña como mediana real.
 """
 
 from dataclasses import dataclass
@@ -24,6 +26,7 @@ class Referencia:
     """Duración habitual de un paso, en días."""
 
     p50: float
+    p75: float
     p90: float
     fuente: str  # "historico" | "dias_esperados"
 
@@ -31,6 +34,7 @@ class Referencia:
 @dataclass(frozen=True)
 class Historico:
     p50: float | None
+    p75: float | None
     p90: float | None
     muestra: int
 
@@ -38,12 +42,15 @@ class Historico:
 def referencia_paso(
     historico: Historico | None, dias_esperados: int | None, muestra_minima: int = 10
 ) -> Referencia | None:
-    """Elige el p50/p90 del paso: histórico si hay muestra suficiente; si no, `dias_esperados`."""
+    """Elige el p50/p75/p90 del paso: histórico si hay muestra suficiente; si no, `dias_esperados`."""
     if historico and historico.muestra >= muestra_minima and historico.p50 is not None:
-        p90 = historico.p90 if historico.p90 is not None else historico.p50
-        return Referencia(p50=historico.p50, p90=max(p90, historico.p50), fuente="historico")
+        p75 = max(historico.p75 if historico.p75 is not None else historico.p50, historico.p50)
+        p90 = max(historico.p90 if historico.p90 is not None else p75, p75)
+        return Referencia(p50=historico.p50, p75=p75, p90=p90, fuente="historico")
     if dias_esperados is not None:
-        return Referencia(p50=float(dias_esperados), p90=2.0 * dias_esperados, fuente="dias_esperados")
+        return Referencia(
+            p50=float(dias_esperados), p75=1.5 * dias_esperados, p90=2.0 * dias_esperados, fuente="dias_esperados"
+        )
     return None
 
 
@@ -59,6 +66,6 @@ def calcular_semaforo(
         return EstadoSemaforo.NORMAL
     if dias_en_paso > referencia.p90:
         return EstadoSemaforo.PARADO
-    if dias_en_paso > referencia.p50:
+    if dias_en_paso > referencia.p75:
         return EstadoSemaforo.MAS_LENTO
     return EstadoSemaforo.NORMAL

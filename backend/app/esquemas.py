@@ -31,6 +31,7 @@ class UsuarioEquipoOut(BaseModel):
 
 class Referencia(BaseModel):
     p50: float
+    p75: float
     p90: float
     fuente: Literal["historico", "dias_esperados"]
 

@@ -215,7 +215,7 @@ def ficha_profe(profe_id: uuid.UUID, db: Db, _: Usuario) -> FichaProfe:
         pasos.append(
             PasoProgreso(
                 **p,
-                referencia=Referencia(p50=ref.p50, p90=ref.p90, fuente=ref.fuente) if ref else None,
+                referencia=Referencia(p50=ref.p50, p75=ref.p75, p90=ref.p90, fuente=ref.fuente) if ref else None,
             )
         )
 

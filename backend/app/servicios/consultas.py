@@ -15,12 +15,13 @@ from sqlalchemy.orm import Session
 from app.config import ajustes
 from app.servicios.semaforo import EstadoSemaforo, Historico, Referencia, calcular_semaforo, referencia_paso
 
-# p50/p90 de cada paso con los progreso_paso cerrados de la BBDD (nunca con data/).
+# p50/p75/p90 de cada paso con los progreso_paso cerrados de la BBDD (nunca con data/).
 # Se descartan los de duración 0 (pasos preconfigurados como hechos en el alta).
 SQL_HISTORICO = """
 SELECT paso_id,
        count(*)::int AS muestra,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM fin - inicio) / 86400) AS p50,
+       percentile_cont(0.75) WITHIN GROUP (ORDER BY extract(epoch FROM fin - inicio) / 86400) AS p75,
        percentile_cont(0.9) WITHIN GROUP (ORDER BY extract(epoch FROM fin - inicio) / 86400) AS p90
 FROM progreso_paso
 WHERE estado = 'hecho' AND inicio IS NOT NULL AND fin > inicio
@@ -128,7 +129,7 @@ class FilaProfe:
 
 def historico_pasos(db: Session) -> dict[int, Historico]:
     return {
-        f["paso_id"]: Historico(p50=f["p50"], p90=f["p90"], muestra=f["muestra"])
+        f["paso_id"]: Historico(p50=f["p50"], p75=f["p75"], p90=f["p90"], muestra=f["muestra"])
         for f in db.execute(text(SQL_HISTORICO)).mappings()
     }
 

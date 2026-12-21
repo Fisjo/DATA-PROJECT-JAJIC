@@ -22,7 +22,7 @@ function Progreso({ ficha, onHecho }: { ficha: Ficha; onHecho: (pasoId: number, 
     <Tarjeta className="px-0 py-0">
       <ol className="m-0 list-none p-0">
         {ficha.pasos.map((p) => {
-          const lento = p.dias !== null && p.referencia !== null && p.dias > p.referencia.p50
+          const lento = p.dias !== null && p.referencia !== null && p.dias > p.referencia.p75
           return (
             <li key={p.paso_id} className="flex gap-4 border-b border-linea px-5 py-4 last:border-0">
               <CasillaEstado estado={p.estado} />
