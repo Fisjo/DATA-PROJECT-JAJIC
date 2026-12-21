@@ -7,7 +7,7 @@
  *
  * Campos que todavía no están en el ER del README (pendiente de acordar con
  * el equipo): Paso.depende_de, Paso.fecha_real / fecha_registro, Paso.tareas,
- * Paso.siguiente_accion y el bloque VoyBien.
+ * Paso.siguiente_accion, Paso.documentos (varios por paso) y el bloque VoyBien.
  */
 
 /**
@@ -25,7 +25,11 @@ export type DependeDe = 'profe' | 'equipo' | 'externo'
 /** Semáforo calculado por el backend (F2.4). El frontend solo lo muestra. */
 export type EstadoSemaforo = 'normal' | 'mas_lento' | 'parado'
 
-export type EstadoDocumento = 'subido' | 'validado' | 'rechazado'
+/**
+ * Estado de un documento en la BBDD. "subido" es "En revisión" para la profe.
+ * "pendiente" = todavía no ha subido nada.
+ */
+export type EstadoDocumento = 'pendiente' | 'subido' | 'validado' | 'rechazado'
 
 export type EstadoTarea = 'hecha' | 'en_curso' | 'pendiente'
 
@@ -55,10 +59,16 @@ export interface Tarea {
   nota: string | null
 }
 
+/** Un documento que pide un paso (un paso puede pedir varios, o ninguno). */
 export interface DocumentoPaso {
-  nombre_fichero: string
+  id: number
+  titulo: string
+  obligatorio: boolean
   estado: EstadoDocumento
-  subido_en: string
+  /** Solo si ya se ha subido algo. */
+  nombre_fichero: string | null
+  /** Momento de la última subida. ISO 8601. */
+  subido_en: string | null
 }
 
 export interface Paso {
@@ -76,9 +86,7 @@ export interface Paso {
   fecha_registro: string | null
   /** Día en que empezó el paso (fin del anterior o fecha de alta). AAAA-MM-DD. */
   inicio: string | null
-  requiere_documento: boolean
-  documento_titulo: string | null
-  documento: DocumentoPaso | null
+  documentos: DocumentoPaso[]
   siguiente_accion: string
   recursos: Recurso[]
   tareas: Tarea[]
