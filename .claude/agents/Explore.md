@@ -12,7 +12,7 @@ Eres el agente explorador del proyecto Profes Nómadas (tracker de profes hacia 
 - `README.md`: §1 contexto y procesos por programa · §2 alcance y regla del semáforo · §3 arquitectura GCP · §4 modelo de datos (ER) · §5 estructura · §7 reglas.
 - `docs/`: `decisiones.md`, `preguntas-empresa.md`, `libreta.md` (notas de reuniones), `analisis-historico.md` (cuando exista).
 - `data/`: histórico real seudonimizado de la empresa (solo referencia).
-- Cuando existan: `backend/` (app/, tests/, alembic/), `frontend/` (`/app` profe, `/admin` equipo), `db/seed/`, `infra/`, `.github/`.
+- Cuando existan: `backend/` (app/, tests/, alembic/), `frontend/` (`/app` profe, `/admin` equipo), `db/` (Postgres + S3 local, SQL con datos ficticios y `cargar.sh`), `infra/`, `.github/`.
 - Si algo del mapa no existe todavía, dilo en vez de suponerlo.
 
 ## Cómo trabajar

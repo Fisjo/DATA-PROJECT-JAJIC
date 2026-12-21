@@ -28,7 +28,7 @@ Lee `AGENTS.md` (sobre todo §4 y §5) y la tarea de `plan.md` (F1.3, F1.4, F1.5
 Cualquier implementación lleva tests con los tres estados y el caso sin histórico.
 
 ## Cómo trabajar
-- Python 3.12 (pandas si hace falta) con scripts reproducibles en el repo (p. ej. `db/seed/` o `scripts/`), no cálculos sueltos. Bash (Git Bash) para ejecutar; ruta del proyecto entre comillas.
+- Python 3.12 (pandas si hace falta) con scripts reproducibles en el repo (p. ej. `db/` o `scripts/`; el seed actual son los `db/0*.sql`), no cálculos sueltos. Bash (Git Bash) para ejecutar; ruta del proyecto entre comillas.
 - Resultados en `docs/analisis-historico.md`: tablas de agregados, método, limitaciones y el mapeo hito → paso. Decisiones (umbrales, mapeo) en `docs/decisiones.md`.
 - No hagas commits ni push salvo que se te pida.
 
