@@ -218,7 +218,7 @@ Hoy el repo tiene este README, `docs/`, `data/`, `AGENTS.md`, `CLAUDE.md`, `plan
 ```
 backend/            API FastAPI (app/, tests/, alembic/, Dockerfile)
 frontend/           React: /app (profe, móvil) y /admin (equipo, escritorio)
-docker-compose.yml  Frontend, PostgreSQL y RustFS en local
+docker-compose.yml  Frontend, FastAPI, PostgreSQL y RustFS en local
 .env.example        Puertos y credenciales de ejemplo para desarrollo
 db/                 Scripts SQL, carga de datos ficticios y generación de PDF
 infra/              Terraform (Cloud Run, Cloud SQL, GCS, BigQuery, Scheduler, IAM)
@@ -239,13 +239,13 @@ Con Docker en marcha, ejecuta desde la raíz del repositorio
 docker compose up -d --build
 ```
 
-Abre [la vista de la profe](http://localhost:8080/app). El frontend usa datos simulados en memoria. PostgreSQL y RustFS se ejecutan por separado y conservan sus datos entre arranques.
+El frontend está disponible en [localhost:8080/app](http://localhost:8080/app) y la API en [localhost:8000/docs](http://localhost:8000/docs). PostgreSQL y RustFS conservan sus datos entre arranques.
 
 Consulta la [guía de Docker](docs/docker.md) para configurar los puertos, comprobar los servicios y parar el entorno. Para inicializar una base vacía, sigue la [guía de datos ficticios](db/README.md). **Repetir la carga borra los cambios manuales.**
 
 ### Próximos pasos
 
-1. Incorporar el backend a Compose y conectar el frontend a la API.
+1. Completar la conexión de las vistas del frontend con la API en Docker.
 2. **CI** (GitHub Actions) en cada PR: `ruff` + `pytest` del backend contra un Postgres de servicio, `npm run lint` + `npm run build` del frontend, y `terraform fmt -check` + `terraform validate`.
 3. **CD** (a partir del 31 dic) en cada push a `main`: `terraform apply`, build de imágenes a Artifact Registry y `gcloud run deploy`. Autenticación con *Workload Identity Federation* (sin claves JSON) y variables del repo `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_SA_EMAIL`.
 

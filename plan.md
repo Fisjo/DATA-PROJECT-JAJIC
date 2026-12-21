@@ -73,6 +73,8 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
   Notas: hecho el esqueleto, `frontend/Dockerfile` (nginx en el puerto 8080) y el tema del diseño. La integración en Compose se sigue en F2.7a.
   - [~] **F2.7a** Centralizar Docker Compose y `.env.example` en la raíz del proyecto y añadir el frontend al entorno local de PostgreSQL y RustFS. · R2 `(Christian · infra/docker-compose)`
     Hecho cuando: desde la raíz, `docker compose up -d --build` levanta el frontend, PostgreSQL y RustFS, reutiliza los volúmenes existentes y `bash db/cargar.sh` permite cargar los datos ficticios.
+  - [~] **F2.7b** Añadir FastAPI a Docker Compose con la configuración de PostgreSQL y RustFS. · R2 `(Christian · infra/docker-compose)`
+    Hecho cuando: Compose arranca el backend y `http://localhost:8000/health` devuelve `{"estado":"ok"}` con los puertos predeterminados.
 - [ ] **F2.8** `/app` (375 px): Mi tracker (hecho · estoy aquí · pendiente, qué viene después), recursos del paso (Vimeo embebido, enlaces, materiales), subir documento, botón pedir ayuda. · R5, R7
   Hecho cuando: recorrido completo de una profe del seed en móvil (375 px) sin textos en inglés.
   Diseños: `docs/diseno/` (9 pantallas, PNG + HTML). Una subtarea = un PR, en este orden (excepción: F2.8a y F2.8b van juntas en el mismo PR, porque los tests llegaron antes del primer commit y comparten archivos):

@@ -9,11 +9,14 @@ docker compose up -d --build
 docker compose ps -a
 ```
 
-Para probar la interfaz basta con abrir [la vista de la profe](http://localhost:8080/app). La ruta [/admin](http://localhost:8080/admin) muestra una pantalla provisional. Nginx sirve ambas rutas desde el mismo contenedor. La vista de la profe usa datos simulados en memoria y pierde los cambios al recargar la página.
+Comprueba por separado [el frontend](http://localhost:8080/app) y [FastAPI](http://localhost:8000/health). La API debe devolver `{"estado":"ok"}`.
+
+**Pendiente de integración.** Nginx todavía no reenvía `/api/` a FastAPI. El selector de usuarios de `/admin` falla en el puerto 8080. Para probar el panel con la API de Docker en el puerto 8000, ejecuta `cd frontend && npm ci && npm run dev` desde la raíz y abre [el panel en Vite](http://localhost:5173/admin).
 
 | Servicio | Estado esperado | Acceso por defecto |
 | --- | --- | --- |
 | `frontend` | En ejecución | [Aplicación](http://localhost:8080/app), solo desde el equipo local |
+| `backend` | En ejecución | [Documentación de FastAPI](http://localhost:8000/docs), puerto configurable con `BACKEND_PORT` |
 | `postgres` | `healthy` | PostgreSQL 16 en `localhost:5432` |
 | `s3` | En ejecución | API en `localhost:9000` y [consola RustFS](http://localhost:9001/rustfs/console/) |
 | `s3-init` | `Exited (0)` al terminar | Comprueba o crea el bucket privado `documentos` |
