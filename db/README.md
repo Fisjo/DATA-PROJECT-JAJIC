@@ -2,15 +2,17 @@
 
 Entorno de datos para desarrollar en local, antes de pasar a GCP: **PostgreSQL** para los datos relacionales y un **bucket S3** para los documentos de las profes. Todo con datos ficticios.
 
-## Arranque rápido
+## Cargar datos ficticios
+
+Para el arranque habitual, consulta la [guía de Docker](../docs/docker.md). Si necesitas inicializar una base vacía o restablecer la demo, ejecuta el siguiente comando desde la raíz con Docker en marcha.
+
+**Atención.** El script borra el esquema `public` antes de las comprobaciones de los SQL. Se pierden las altas y los cambios manuales. También sincroniza los PDF y elimina los objetos sobrantes bajo `profes/` en el bucket configurado.
 
 ```bash
 bash db/cargar.sh
 ```
 
-Con Docker en marcha, deja la base de datos lista. **Borra todo lo local y lo vuelve a crear**, así que sirve también para volver al punto de partida. Solo para desarrollo y demo.
-
-## Docker Compose (`docker-compose.yml`)
+## Servicios de datos del [Compose de la raíz](../docker-compose.yml)
 
 | Servicio | Qué es | Acceso |
 |---|---|---|
@@ -19,7 +21,7 @@ Con Docker en marcha, deja la base de datos lista. **Borra todo lo local y lo vu
 | `s3-init` | Crea el bucket privado `documentos` y termina | — |
 | `pdfs` | Genera los PDFs de relleno (solo bajo demanda, lo lanza `cargar.sh`) | — |
 
-Para cambiar puertos o credenciales, copia `.env.example` a `.env`.
+Para cambiar puertos o credenciales, copia [`.env.example`](../.env.example) a `.env` en la raíz antes del primer arranque.
 
 ## Los 4 ficheros SQL (se ejecutan en este orden)
 
@@ -33,7 +35,7 @@ Para cambiar puertos o credenciales, copia `.env.example` a `.env`.
 Lo que conviene saber:
 - Las fechas son **relativas a hoy**, para que el panel no "envejezca". Los datos no son idénticos entre ejecuciones, pero la estructura sí.
 - `01`, `02` y `03` son **reejecutables**: borran lo suyo al empezar. Si se vuelve a ejecutar uno, hay que ejecutar también los siguientes (`cargar.sh` lo hace todo en orden).
-- Se **niegan a ejecutarse** si la base contiene profes que no sean ficticias (código distinto de `Fnnn`).
+- Al ejecutarlos directamente, los SQL 01–03 **se detienen** si la base contiene profes que no sean ficticias (código distinto de `Fnnn`).
 - No copian nada de `data/`: del CSV real solo usan agregados (medianas y proporciones).
 
 ## Los PDFs (`pdfs/`)

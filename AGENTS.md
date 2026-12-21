@@ -16,7 +16,7 @@ Este archivo es la **fuente única de reglas** del proyecto. Codex lo lee direct
 4. Una tarea = una issue en GitHub Projects = una rama = un PR pequeño.
 
 ## 3. Stack
-Python 3.12 + FastAPI + SQLAlchemy + Alembic · React + Vite + TypeScript + Tailwind · PostgreSQL 16 · Docker Compose en local (`db/`: Postgres 16 + RustFS como S3) · Terraform · GitHub Actions · GCP (Cloud Run, Cloud SQL, Cloud Storage, BigQuery, Cloud Scheduler + Run Job, Secret Manager, Artifact Registry).
+Python 3.12 + FastAPI + SQLAlchemy + Alembic · React + Vite + TypeScript + Tailwind · PostgreSQL 16 · [Docker Compose en la raíz](docs/docker.md) (frontend, Postgres 16 y RustFS) · Terraform · GitHub Actions · GCP (Cloud Run, Cloud SQL, Cloud Storage, BigQuery, Cloud Scheduler + Run Job, Secret Manager, Artifact Registry).
 Login: hasta el 14 ene, selector de usuario de demo; después Firebase Auth / Identity Platform (roles `profe` / `admin`).
 
 ## 4. Reglas del código (README §7, obligatorias)
@@ -39,8 +39,10 @@ Login: hasta el 14 ene, selector de usuario de demo; después Firebase Auth / Id
 La ruta del proyecto tiene espacios: ponla siempre entre comillas. Los comandos se irán activando a medida que exista cada parte:
 
 ```bash
-bash db/cargar.sh                          # reinicia la BBDD local, carga los datos ficticios y sube los PDFs al bucket (borra todo lo local)
-cd db && docker compose up -d              # solo levanta Postgres 16 + RustFS (S3), sin tocar los datos
+docker compose up -d --build              # desde la raíz: frontend, Postgres 16 y RustFS, sin recargar datos
+docker compose ps -a                      # estado de los servicios
+docker compose down                       # conserva los volúmenes
+bash db/cargar.sh                         # solo para inicializar o reiniciar la demo: borra public y sincroniza los PDF
 cd backend && source .venv/Scripts/activate  # venv en Git Bash para Windows (Scripts, no bin)
 ruff check . && ruff format --check .      # lint backend
 pytest                                     # tests backend (contra Postgres)
