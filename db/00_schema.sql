@@ -131,6 +131,26 @@ CREATE TABLE IF NOT EXISTS documento (
 CREATE INDEX IF NOT EXISTS documento_profe_idx ON documento (profe_id);
 CREATE INDEX IF NOT EXISTS documento_estado_idx ON documento (estado);  -- bandeja de documentos por revisar
 
+-- El progreso y los documentos de una profe solo pueden ser de pasos de su propia ruta.
+-- Es un trigger porque la ruta está en profe y en paso: un CHECK no puede mirar otras tablas.
+-- shortcut: no se revisa si cambia profe.ruta_id o paso.ruta_id (hoy son fijos); ampliarlo si una profe puede cambiar de ruta.
+CREATE OR REPLACE FUNCTION comprobar_paso_de_su_ruta() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.paso_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM profe p JOIN paso s ON s.ruta_id = p.ruta_id
+        WHERE p.id = NEW.profe_id AND s.id = NEW.paso_id
+    ) THEN
+        RAISE EXCEPTION 'El paso % no pertenece a la ruta de la profe', NEW.paso_id
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE OR REPLACE TRIGGER progreso_paso_ruta_tg BEFORE INSERT OR UPDATE OF profe_id, paso_id ON progreso_paso
+    FOR EACH ROW EXECUTE FUNCTION comprobar_paso_de_su_ruta();
+CREATE OR REPLACE TRIGGER documento_ruta_tg BEFORE INSERT OR UPDATE OF profe_id, paso_id ON documento
+    FOR EACH ROW EXECUTE FUNCTION comprobar_paso_de_su_ruta();
+
 CREATE TABLE IF NOT EXISTS evento (
     id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     profe_id  uuid NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
