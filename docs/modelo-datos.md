@@ -229,9 +229,9 @@ Los códigos del panel salen de la secuencia `profe_codigo_seq`, que no repite n
 | `profe_id` | UUID | → `profe`. Clave primaria junto con `paso_id` |
 | `paso_id` | entero | → `paso` |
 | `estado` | texto | `pendiente` (por defecto), `en_curso` o `hecho` |
-| `inicio` | fecha y hora, opcional | Obligatorio si no está pendiente |
-| `fin` | fecha y hora, opcional | Obligatorio si está hecho; nunca anterior a `inicio` |
-| `completado_por` | texto, opcional | `profe`, `admin` o `documento` |
+| `inicio` | fecha y hora, opcional | Vacío si está pendiente; obligatorio en los demás estados |
+| `fin` | fecha y hora, opcional | Solo si está hecho; nunca anterior a `inicio` |
+| `completado_por` | texto, opcional | `profe`, `admin` o `documento`. Solo si está hecho |
 
 La duración de un paso es `fin - inicio`.
 
@@ -281,7 +281,7 @@ Estas reglas se cumplen aunque el código de la aplicación tenga un fallo.
 | Una profe tiene como mucho un paso en curso | Índice único parcial `progreso_paso_en_curso_uk` |
 | El progreso y los documentos son de pasos de la ruta de la profe | Función `comprobar_paso_de_su_ruta` y dos triggers |
 | No hay dos personas con el mismo email, con o sin mayúsculas | Índices únicos sobre `lower(email)` |
-| Un paso hecho tiene fecha de fin, y un paso empezado, fecha de inicio | Restricciones `CHECK` |
+| Un paso pendiente no tiene fechas ni autor, uno en curso solo tiene inicio y uno hecho tiene inicio, fin y autor | `CHECK` `progreso_paso_estado_coherente_chk` |
 | Los estados, tipos y canales son de una lista cerrada | Restricciones `CHECK` |
 | Un recurso siempre apunta a algo | `CHECK` sobre `url` y `storage_path` |
 
@@ -315,8 +315,6 @@ Estas reglas se cumplen aunque el código de la aplicación tenga un fallo.
 
 | Límite | Consecuencia | Posible arreglo |
 |---|---|---|
-| Se admite un paso hecho sin `completado_por` | Dato incompleto | `CHECK` |
-| Se admite un paso pendiente con fechas, o en curso con fecha de fin | Estado incoherente | `CHECK` |
 | `paso.orden` se puede repetir dentro de una ruta | Orden ambiguo si la API falla | Restricción única diferida |
 | `programa.nombre` distingue mayúsculas | «Crèche» y «crèche» serían dos programas | Índice sobre `lower(nombre)` |
 | No se guarda quién valida un documento ni cuándo | Sin trazabilidad en `documento` | Columnas `revisado_por` y `revisado_en` |

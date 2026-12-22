@@ -100,7 +100,7 @@ erDiagram
   RUTA ||--o{ PASO : "ordena"
   PASO ||--o{ RECURSO : "vídeos, enlaces, materiales"
   RUTA ||--o{ PROFE : "asignada a"
-  PROFE ||--|| PROFE_DATOS_PERSONALES : "PII aislada"
+  PROFE ||--o| PROFE_DATOS_PERSONALES : "PII aislada"
   PROFE ||--o{ PROGRESO_PASO : avanza
   PASO ||--o{ PROGRESO_PASO : "registra"
   PROFE ||--o{ DOCUMENTO : sube
@@ -108,7 +108,7 @@ erDiagram
   PASO |o--o{ DOCUMENTO : "completa (opcional)"
   PROFE ||--o{ EVENTO : genera
   PROFE ||--o{ INTERACCION : "con el equipo"
-  USUARIO_EQUIPO ||--o{ INTERACCION : registra
+  USUARIO_EQUIPO |o--o{ INTERACCION : registra
 
   PROGRAMA {
     int id PK
