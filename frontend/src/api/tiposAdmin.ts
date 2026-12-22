@@ -55,6 +55,9 @@ export interface FiltrosProfes {
 
 export interface Referencia {
   p50: number
+  /** Por encima del p75, el paso va "más lento" (amarillo). */
+  p75: number
+  /** Por encima del p90, "más largo de lo habitual" (rojo). */
   p90: number
   fuente: 'historico' | 'dias_esperados'
 }
