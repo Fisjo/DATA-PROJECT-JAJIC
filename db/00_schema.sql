@@ -103,6 +103,9 @@ CREATE TABLE IF NOT EXISTS progreso_paso (
 );
 CREATE INDEX IF NOT EXISTS progreso_paso_paso_idx ON progreso_paso (paso_id);
 CREATE INDEX IF NOT EXISTS progreso_paso_estado_idx ON progreso_paso (estado);
+-- Una profe tiene como mucho un paso en curso.
+CREATE UNIQUE INDEX IF NOT EXISTS progreso_paso_en_curso_uk ON progreso_paso (profe_id)
+    WHERE estado = 'en_curso';
 
 CREATE TABLE IF NOT EXISTS tipo_documento (
     id           integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
