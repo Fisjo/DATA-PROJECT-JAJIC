@@ -123,6 +123,8 @@ CREATE TABLE IF NOT EXISTS documento (
     paso_id            integer REFERENCES paso(id),   -- paso que completa (opcional)
     tipo_documento_id  integer NOT NULL REFERENCES tipo_documento(id),
     storage_path       text    NOT NULL UNIQUE,       -- ruta en el bucket (RustFS en local, GCS en GCP)
+    -- Nombre original, para que la profe reconozca lo que subió. Puede llevar datos personales: es una
+    -- excepción a R1. Nunca en eventos, logs, exports ni BigQuery (docs/decisiones.md).
     nombre_fichero     text    NOT NULL,
     metadatos          jsonb   NOT NULL DEFAULT '{}'::jsonb, -- atributos propios de cada tipo
     estado             text    NOT NULL DEFAULT 'subido' CHECK (estado IN ('subido', 'validado', 'rechazado')),
