@@ -6,7 +6,7 @@ Entorno de datos para desarrollar en local, antes de pasar a GCP: **PostgreSQL**
 
 Para el arranque habitual, consulta la [guía de Docker](../docs/docker.md). Si necesitas inicializar una base vacía o restablecer la demo, ejecuta el siguiente comando desde la raíz con Docker en marcha.
 
-**Atención.** El script borra el esquema `public` antes de las comprobaciones de los SQL. Se pierden las altas y los cambios manuales. También sincroniza los PDF y elimina los objetos sobrantes bajo `profes/` en el bucket configurado.
+**Atención.** El script borra el esquema `public`: se pierden las altas y los cambios manuales. Si hay profes que no son ficticias (código distinto de `Fnnn`), avisa y solo continúa si escribes `BORRAR`. También sincroniza los PDF y elimina los objetos sobrantes bajo `profes/` en el bucket configurado.
 
 ```bash
 bash db/cargar.sh

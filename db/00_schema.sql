@@ -57,9 +57,11 @@ CREATE INDEX IF NOT EXISTS recurso_paso_idx ON recurso (paso_id);
 
 CREATE TABLE IF NOT EXISTS usuario_equipo (
     id     integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    email  text NOT NULL UNIQUE,                      -- dato personal del equipo, no de las profes
+    email  text NOT NULL,                             -- dato personal del equipo, no de las profes
     rol    text NOT NULL DEFAULT 'admin' CHECK (rol IN ('admin', 'equipo'))
 );
+-- Email único sin distinguir mayúsculas (Ana@x.com = ana@x.com).
+CREATE UNIQUE INDEX IF NOT EXISTS usuario_equipo_email_uk ON usuario_equipo (lower(email));
 
 -- Numeración de los códigos de las profes dadas de alta desde el panel (p. ej. P0001).
 -- Una secuencia no devuelve dos veces el mismo número: un código nunca se reutiliza.
@@ -79,11 +81,13 @@ CREATE INDEX IF NOT EXISTS profe_estado_idx ON profe (estado);
 CREATE TABLE IF NOT EXISTS profe_datos_personales (
     profe_id            uuid PRIMARY KEY REFERENCES profe(id) ON DELETE CASCADE,
     nombre              text NOT NULL,
-    email               text NOT NULL UNIQUE,
+    email               text NOT NULL,
     telefono            text,
     formulario_inicial  jsonb NOT NULL DEFAULT '{}'::jsonb,
     notas_llamada       text
 );
+-- Email único sin distinguir mayúsculas (Ana@x.com = ana@x.com).
+CREATE UNIQUE INDEX IF NOT EXISTS profe_datos_personales_email_uk ON profe_datos_personales (lower(email));
 
 -- ============================================================
 -- Progreso, documentos, eventos e interacciones
@@ -97,12 +101,21 @@ CREATE TABLE IF NOT EXISTS progreso_paso (
     fin             timestamptz,
     completado_por  text CHECK (completado_por IN ('profe', 'admin', 'documento')),
     PRIMARY KEY (profe_id, paso_id),
-    CHECK (fin IS NULL OR inicio IS NULL OR fin >= inicio),
-    CHECK (estado <> 'hecho' OR fin IS NOT NULL),
-    CHECK (estado = 'pendiente' OR inicio IS NOT NULL)
+    CHECK (fin IS NULL OR inicio IS NULL OR fin >= inicio)
+);
+-- Estados coherentes: pendiente no tiene fechas ni autor, en curso solo tiene inicio y hecho lo tiene todo.
+-- Va como ALTER para que también se aplique a una tabla que ya exista.
+ALTER TABLE progreso_paso DROP CONSTRAINT IF EXISTS progreso_paso_estado_coherente_chk;
+ALTER TABLE progreso_paso ADD CONSTRAINT progreso_paso_estado_coherente_chk CHECK (
+    (estado = 'pendiente') = (inicio IS NULL)
+    AND (estado = 'hecho') = (fin IS NOT NULL)
+    AND (estado = 'hecho') = (completado_por IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS progreso_paso_paso_idx ON progreso_paso (paso_id);
 CREATE INDEX IF NOT EXISTS progreso_paso_estado_idx ON progreso_paso (estado);
+-- Una profe tiene como mucho un paso en curso.
+CREATE UNIQUE INDEX IF NOT EXISTS progreso_paso_en_curso_uk ON progreso_paso (profe_id)
+    WHERE estado = 'en_curso';
 
 CREATE TABLE IF NOT EXISTS tipo_documento (
     id           integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -116,6 +129,8 @@ CREATE TABLE IF NOT EXISTS documento (
     paso_id            integer REFERENCES paso(id),   -- paso que completa (opcional)
     tipo_documento_id  integer NOT NULL REFERENCES tipo_documento(id),
     storage_path       text    NOT NULL UNIQUE,       -- ruta en el bucket (RustFS en local, GCS en GCP)
+    -- Nombre original, para que la profe reconozca lo que subió. Puede llevar datos personales: es una
+    -- excepción a R1. Nunca en eventos, logs, exports ni BigQuery (docs/decisiones.md).
     nombre_fichero     text    NOT NULL,
     metadatos          jsonb   NOT NULL DEFAULT '{}'::jsonb, -- atributos propios de cada tipo
     estado             text    NOT NULL DEFAULT 'subido' CHECK (estado IN ('subido', 'validado', 'rechazado')),
@@ -123,6 +138,26 @@ CREATE TABLE IF NOT EXISTS documento (
 );
 CREATE INDEX IF NOT EXISTS documento_profe_idx ON documento (profe_id);
 CREATE INDEX IF NOT EXISTS documento_estado_idx ON documento (estado);  -- bandeja de documentos por revisar
+
+-- El progreso y los documentos de una profe solo pueden ser de pasos de su propia ruta.
+-- Es un trigger porque la ruta está en profe y en paso: un CHECK no puede mirar otras tablas.
+-- shortcut: no se revisa si cambia profe.ruta_id o paso.ruta_id (hoy son fijos); ampliarlo si una profe puede cambiar de ruta.
+CREATE OR REPLACE FUNCTION comprobar_paso_de_su_ruta() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.paso_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM profe p JOIN paso s ON s.ruta_id = p.ruta_id
+        WHERE p.id = NEW.profe_id AND s.id = NEW.paso_id
+    ) THEN
+        RAISE EXCEPTION 'El paso % no pertenece a la ruta de la profe', NEW.paso_id
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE OR REPLACE TRIGGER progreso_paso_ruta_tg BEFORE INSERT OR UPDATE OF profe_id, paso_id ON progreso_paso
+    FOR EACH ROW EXECUTE FUNCTION comprobar_paso_de_su_ruta();
+CREATE OR REPLACE TRIGGER documento_ruta_tg BEFORE INSERT OR UPDATE OF profe_id, paso_id ON documento
+    FOR EACH ROW EXECUTE FUNCTION comprobar_paso_de_su_ruta();
 
 CREATE TABLE IF NOT EXISTS evento (
     id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

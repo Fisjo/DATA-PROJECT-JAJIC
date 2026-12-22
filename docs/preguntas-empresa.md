@@ -9,6 +9,8 @@ Borrador del equipo. Enviar a la empresa (CC mherrera@edem.es) antes del 21 dic.
 
  - **Privacidad de las interacciones (importante).** El equipo registrará en la app un resumen de cada contacto con la profe (llamada, WhatsApp, email). Ese texto libre podría incluir datos personales o sensibles. ¿Qué os parece que el resumen se limite a categorías fijas (p. ej. "documentos pendientes", "duda sobre oferta") con una nota opcional? ¿Qué tipo de información tenéis prohibido o preferís no guardar en la app?
 
+ - **Nombre de los documentos (Ignacio).** Cuando una profe sube un documento, queremos guardar el nombre original del archivo para que lo reconozca (p. ej. `DNI_Nombre_Apellido.pdf`), aunque pueda incluir datos personales. Solo se vería en la app y no saldría en exports ni estadísticas. ¿Os parece bien, o preferís que se guarde un nombre genérico?
+
 ## Proceso
 
  - **Hitos del histórico.** Hemos hecho corresponder vuestros hitos con los pasos del proceso. ¿Es correcto? ¿"Primera oferta" es cuando la profe recibe la oferta o cuando la acepta? ¿"Primer contacto con crèches" es cuando escribe a la primera? ¿"Llega a Irlanda" y "Empieza a trabajar" son dos momentos distintos?

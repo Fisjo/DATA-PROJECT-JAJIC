@@ -100,7 +100,7 @@ erDiagram
   RUTA ||--o{ PASO : "ordena"
   PASO ||--o{ RECURSO : "vídeos, enlaces, materiales"
   RUTA ||--o{ PROFE : "asignada a"
-  PROFE ||--|| PROFE_DATOS_PERSONALES : "PII aislada"
+  PROFE ||--o| PROFE_DATOS_PERSONALES : "PII aislada"
   PROFE ||--o{ PROGRESO_PASO : avanza
   PASO ||--o{ PROGRESO_PASO : "registra"
   PROFE ||--o{ DOCUMENTO : sube
@@ -108,7 +108,7 @@ erDiagram
   PASO |o--o{ DOCUMENTO : "completa (opcional)"
   PROFE ||--o{ EVENTO : genera
   PROFE ||--o{ INTERACCION : "con el equipo"
-  USUARIO_EQUIPO ||--o{ INTERACCION : registra
+  USUARIO_EQUIPO |o--o{ INTERACCION : registra
 
   PROGRAMA {
     int id PK
@@ -205,6 +205,7 @@ erDiagram
 - `EVENTO` es el log de todo lo que pasa: alimenta la inactividad, el semáforo y el export a BigQuery.
 - Las rutas son **plantillas editables**: el admin crea pasos y recursos sin tocar código ("que podamos adaptarlo").
 - Duración de un paso = `progreso_paso.fin - progreso_paso.inicio`.
+- Una profe tiene como mucho un paso `en_curso`: lo garantiza un índice único parcial en `progreso_paso`.
 - `profe.ruta_id` es una ruta fija: una profe no cambia de programa (pendiente de confirmar en [docs/preguntas-empresa.md](docs/preguntas-empresa.md)).
 - El código de las profes dadas de alta desde el panel sale de la secuencia `profe_codigo_seq` (`P0001`…): nunca se reutiliza.
 - `hito_codigo` enlaza los pasos con los hitos del histórico de la empresa (p. ej. `primera_oferta`), que son menos y más gruesos que nuestros pasos.
