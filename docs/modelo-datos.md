@@ -1,7 +1,7 @@
 # Modelo de datos · Profes Nómadas
 
 Explicación del modelo entidad-relación que implementa [db/00_schema.sql](../db/00_schema.sql) (PostgreSQL 16).
-Estado a 22 de diciembre de 2026. Si cambia el esquema, hay que actualizar este documento y el ER del [README](../README.md).
+Estado a 22 de diciembre de 2026. Si cambia el esquema, hay que actualizar este documento, el [UML](uml.md) y el ER del [README](../README.md).
 
 ## 1. La idea en un párrafo
 
