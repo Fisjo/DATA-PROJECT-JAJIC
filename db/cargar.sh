@@ -5,7 +5,7 @@
 # Uso (desde cualquier carpeta, en Git Bash, macOS o Linux):   bash db/cargar.sh
 # ATENCIÓN: borra TODOS los datos de la base de datos local y los vuelve a crear. Solo desarrollo y demo.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
 DB_USER="${POSTGRES_USER:-profes}"
@@ -33,7 +33,7 @@ psql -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
 
 for f in 00_schema.sql 01_referencia.sql 02_profes.sql 03_actividad.sql; do
     echo "▶ Ejecutando $f"
-    psql < "$f"
+    psql < "db/$f"
 done
 
 echo "▶ Generando los PDFs de relleno en el bucket..."

@@ -1,9 +1,32 @@
-# Entorno local de datos: PostgreSQL 16 + almacenamiento S3 local (equivalente de Cloud Storage).
-# Uso: cd db && docker compose up -d
+# Entorno local: frontend, API FastAPI, PostgreSQL 16 y almacenamiento S3 (RustFS).
+# Desde la raíz: docker compose up -d --build
 # Los valores por defecto son solo para desarrollo; para cambiarlos copia .env.example a .env.
 name: profes-nomadas-db
 
 services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
+
+  backend:
+    build: ./backend
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8080"
+    environment:
+      # Entre contenedores se usan los nombres de servicio y los puertos internos.
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:-profes}:${POSTGRES_PASSWORD:-profes}@postgres:5432/${POSTGRES_DB:-profes}"
+      S3_ENDPOINT: http://s3:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-profes}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-profes-secret}
+      S3_BUCKET: ${S3_BUCKET:-documentos}
+      S3_REGION: ${S3_REGION:-us-east-1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+
   postgres:
     image: postgres:16
     environment:
@@ -42,7 +65,7 @@ services:
     environment:
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-profes}
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-profes-secret}
-      AWS_DEFAULT_REGION: us-east-1
+      AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -54,7 +77,7 @@ services:
   # No arranca con `docker compose up`; se lanza con: docker compose run --rm pdfs  (lo hace cargar.sh)
   pdfs:
     profiles: ["tools"]
-    build: ./pdfs
+    build: ./db/pdfs
     depends_on:
       postgres:
         condition: service_healthy

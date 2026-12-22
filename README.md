@@ -218,7 +218,9 @@ Hoy el repo tiene este README, `docs/`, `data/`, `AGENTS.md`, `CLAUDE.md`, `plan
 ```
 backend/            API FastAPI (app/, tests/, alembic/, Dockerfile)
 frontend/           React: /app (profe, móvil) y /admin (equipo, escritorio)
-db/                 Entorno local de datos: Postgres + bucket S3, scripts SQL con datos ficticios y PDFs (ver db/README.md)
+docker-compose.yml  Frontend, FastAPI, PostgreSQL y RustFS en local
+.env.example        Puertos y credenciales de ejemplo para desarrollo
+db/                 Scripts SQL, carga de datos ficticios y generación de PDF
 infra/              Terraform (Cloud Run, Cloud SQL, GCS, BigQuery, Scheduler, IAM)
 docs/               Preguntas a la empresa, arquitectura, costes, decisiones
 .github/            Workflows de CI/CD y plantilla de PR
@@ -229,12 +231,23 @@ plan.md             Hoja de ruta y tablero de tareas compartido (personas y agen
 .claude/agents/     Subagentes de Claude Code: Explore, data-analyst, implementer, reviewer
 ```
 
-## 6. Pendiente de montar (en este orden)
+## 6. Entorno local
 
-1. ~~Entorno local de datos~~ **Hecho** en `db/` (Postgres 16 + almacenamiento S3, ver [db/README.md](db/README.md)). Cuando existan backend y frontend se añadirán al compose para levantar todo con `docker compose up`.
+Con Docker en marcha, ejecuta desde la raíz del repositorio
+
+```bash
+docker compose up -d --build
+```
+
+El frontend está disponible en [localhost:8080/app](http://localhost:8080/app) y la API en [localhost:8000/docs](http://localhost:8000/docs). PostgreSQL y RustFS conservan sus datos entre arranques.
+
+Consulta la [guía de Docker](docs/docker.md) para configurar los puertos, comprobar los servicios y parar el entorno. Para inicializar una base vacía, sigue la [guía de datos ficticios](db/README.md). **Repetir la carga borra los cambios manuales.**
+
+### Próximos pasos
+
+1. Completar la conexión de las vistas del frontend con la API en Docker.
 2. **CI** (GitHub Actions) en cada PR: `ruff` + `pytest` del backend contra un Postgres de servicio, `npm run lint` + `npm run build` del frontend, y `terraform fmt -check` + `terraform validate`.
 3. **CD** (a partir del 31 dic) en cada push a `main`: `terraform apply`, build de imágenes a Artifact Registry y `gcloud run deploy`. Autenticación con *Workload Identity Federation* (sin claves JSON) y variables del repo `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_SA_EMAIL`.
-4. **Plantilla de PR** y **`AGENTS.md`** con las reglas de la sección 7.
 
 ## 7. Cómo trabajamos
 

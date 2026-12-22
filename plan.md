@@ -22,7 +22,7 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
   Hecho cuando: Codex y Claude leen las mismas reglas; `/agents` lista Explore, implementer, data-analyst y reviewer.
 - [ ] **F0.2** Plantilla de PR `.github/pull_request_template.md` con la checklist de AGENTS.md §7.
   Hecho cuando: al abrir un PR aparece la checklist.
-- [x] **F0.3** `db/docker-compose.yml` con PostgreSQL 16 y RustFS (S3 local) + `db/.env.example` (sin secretos reales). · R2 `(commit bc9e098)`
+- [x] **F0.3** PostgreSQL 16 y RustFS (S3 local) con Docker Compose y `.env.example` (sin secretos reales). · R2 `(commit bc9e098)`
   Hecho cuando: `docker compose up -d` levanta Postgres y se conecta con `psql` usando las variables de `.env.example`.
   Notas: probado en macOS; falta probarlo en Windows (Git Bash). Ver `db/README.md`.
 - [ ] **F0.4** Completar y enviar `docs/preguntas-empresa.md` (CC mherrera@edem.es). Añadir las dudas de `docs/libreta.md`: integración con GoHighLevel, pestaña de facturación/plan, chat interno, admin en móvil o solo PC, cómo acreditan el C1, preguntas frecuentes y ansiedades de las profes, qué documentos completan cada paso.
@@ -70,7 +70,11 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
   Hecho cuando: test que comprueba el evento y que el email de prueba no lleva datos sensibles innecesarios.
 - [~] **F2.7** `frontend/` esqueleto React + Vite + TS + Tailwind, rutas `/app` y `/admin`, servicio en docker compose. · R7 `(Jana · Jana)`
   Hecho cuando: `npm run lint && npm run build` en verde y `docker compose up` sirve ambas rutas.
-  Notas: hecho el esqueleto, `frontend/Dockerfile` (nginx en el puerto 8080) y el tema del diseño. Falta añadir el servicio a `docker-compose.yml` cuando exista (F0.3).
+  Notas: hecho el esqueleto, `frontend/Dockerfile` (nginx en el puerto 8080) y el tema del diseño. La integración en Compose se sigue en F2.7a.
+  - [~] **F2.7a** Centralizar Docker Compose y `.env.example` en la raíz del proyecto y añadir el frontend al entorno local de PostgreSQL y RustFS. · R2 `(Christian · infra/docker-compose)`
+    Hecho cuando: desde la raíz, `docker compose up -d --build` levanta el frontend, PostgreSQL y RustFS, reutiliza los volúmenes existentes y `bash db/cargar.sh` permite cargar los datos ficticios.
+  - [~] **F2.7b** Añadir FastAPI a Docker Compose con la configuración de PostgreSQL y RustFS. · R2 `(Christian · infra/docker-compose)`
+    Hecho cuando: Compose arranca el backend y `http://localhost:8000/health` devuelve `{"estado":"ok"}` con los puertos predeterminados.
 - [ ] **F2.8** `/app` (375 px): Mi tracker (hecho · estoy aquí · pendiente, qué viene después), recursos del paso (Vimeo embebido, enlaces, materiales), subir documento, botón pedir ayuda. · R5, R7
   Hecho cuando: recorrido completo de una profe del seed en móvil (375 px) sin textos en inglés.
   Diseños: `docs/diseno/` (9 pantallas, PNG + HTML). Una subtarea = un PR, en este orden (excepción: F2.8a y F2.8b van juntas en el mismo PR, porque los tests llegaron antes del primer commit y comparten archivos):
