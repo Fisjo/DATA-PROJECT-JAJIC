@@ -57,9 +57,11 @@ CREATE INDEX IF NOT EXISTS recurso_paso_idx ON recurso (paso_id);
 
 CREATE TABLE IF NOT EXISTS usuario_equipo (
     id     integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    email  text NOT NULL UNIQUE,                      -- dato personal del equipo, no de las profes
+    email  text NOT NULL,                             -- dato personal del equipo, no de las profes
     rol    text NOT NULL DEFAULT 'admin' CHECK (rol IN ('admin', 'equipo'))
 );
+-- Email único sin distinguir mayúsculas (Ana@x.com = ana@x.com).
+CREATE UNIQUE INDEX IF NOT EXISTS usuario_equipo_email_uk ON usuario_equipo (lower(email));
 
 -- Numeración de los códigos de las profes dadas de alta desde el panel (p. ej. P0001).
 -- Una secuencia no devuelve dos veces el mismo número: un código nunca se reutiliza.
@@ -79,11 +81,13 @@ CREATE INDEX IF NOT EXISTS profe_estado_idx ON profe (estado);
 CREATE TABLE IF NOT EXISTS profe_datos_personales (
     profe_id            uuid PRIMARY KEY REFERENCES profe(id) ON DELETE CASCADE,
     nombre              text NOT NULL,
-    email               text NOT NULL UNIQUE,
+    email               text NOT NULL,
     telefono            text,
     formulario_inicial  jsonb NOT NULL DEFAULT '{}'::jsonb,
     notas_llamada       text
 );
+-- Email único sin distinguir mayúsculas (Ana@x.com = ana@x.com).
+CREATE UNIQUE INDEX IF NOT EXISTS profe_datos_personales_email_uk ON profe_datos_personales (lower(email));
 
 -- ============================================================
 -- Progreso, documentos, eventos e interacciones
