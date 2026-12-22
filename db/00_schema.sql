@@ -101,9 +101,15 @@ CREATE TABLE IF NOT EXISTS progreso_paso (
     fin             timestamptz,
     completado_por  text CHECK (completado_por IN ('profe', 'admin', 'documento')),
     PRIMARY KEY (profe_id, paso_id),
-    CHECK (fin IS NULL OR inicio IS NULL OR fin >= inicio),
-    CHECK (estado <> 'hecho' OR fin IS NOT NULL),
-    CHECK (estado = 'pendiente' OR inicio IS NOT NULL)
+    CHECK (fin IS NULL OR inicio IS NULL OR fin >= inicio)
+);
+-- Estados coherentes: pendiente no tiene fechas ni autor, en curso solo tiene inicio y hecho lo tiene todo.
+-- Va como ALTER para que también se aplique a una tabla que ya exista.
+ALTER TABLE progreso_paso DROP CONSTRAINT IF EXISTS progreso_paso_estado_coherente_chk;
+ALTER TABLE progreso_paso ADD CONSTRAINT progreso_paso_estado_coherente_chk CHECK (
+    (estado = 'pendiente') = (inicio IS NULL)
+    AND (estado = 'hecho') = (fin IS NOT NULL)
+    AND (estado = 'hecho') = (completado_por IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS progreso_paso_paso_idx ON progreso_paso (paso_id);
 CREATE INDEX IF NOT EXISTS progreso_paso_estado_idx ON progreso_paso (estado);
