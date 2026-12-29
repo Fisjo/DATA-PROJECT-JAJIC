@@ -99,6 +99,8 @@ erDiagram
   PROGRAMA ||--o{ RUTA : tiene
   RUTA ||--o{ PASO : "ordena"
   PASO ||--o{ RECURSO : "vídeos, enlaces, materiales"
+  PASO ||--o{ PASO_RESPONSABLE : "depende de"
+  RESPONSABLE ||--o{ PASO_RESPONSABLE : interviene
   RUTA ||--o{ PROFE : "asignada a"
   PROFE ||--o| PROFE_DATOS_PERSONALES : "PII aislada"
   PROFE ||--o{ PROGRESO_PASO : avanza
@@ -131,6 +133,16 @@ erDiagram
     bool requiere_documento
     text hito_codigo "nulo si no es hito; los hitos se comparan con el histórico"
     bool activo "los pasos usados se archivan, nunca se borran"
+    text siguiente_accion
+  }
+  RESPONSABLE {
+    int id PK
+    text nombre UK
+    text tipo "profe|equipo|externo"
+  }
+  PASO_RESPONSABLE {
+    int paso_id PK, FK
+    int responsable_id PK, FK
   }
   RECURSO {
     int id PK

@@ -27,8 +27,8 @@ Para cambiar puertos o credenciales, copia [`.env.example`](../.env.example) a `
 
 | Fichero | Qué hace |
 |---|---|
-| `00_schema.sql` | Crea las 12 tablas con sus claves, restricciones e índices. Solo estructura, sin datos. |
-| `01_referencia.sql` | Catálogo: 3 programas, 3 rutas, 19 pasos (con hitos y días esperados calibrados con el CSV de la empresa), recursos de ejemplo, tipos de documento y 3 usuarios del equipo. |
+| `00_schema.sql` | Crea las 14 tablas con sus claves, restricciones e índices. Solo estructura, sin datos. |
+| `01_referencia.sql` | Catálogo: 3 programas, 3 rutas, 19 pasos (con hitos, días esperados calibrados con el CSV de la empresa, responsables y siguiente acción), recursos de ejemplo, tipos de documento y 3 usuarios del equipo. |
 | `02_profes.sql` | 300 profes ficticias (`F001`–`F300`) con datos personales, ruta y progreso. El reparto por programa y por paso sigue al CSV. |
 | `03_actividad.sql` | Documentos, eventos (logins, pasos hechos, ayudas…) e interacciones del equipo, coherentes con el progreso de cada profe. |
 
