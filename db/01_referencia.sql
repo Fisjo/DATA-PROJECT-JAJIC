@@ -20,7 +20,7 @@ BEGIN
     END IF;
 END $$;
 
-TRUNCATE recurso, paso, ruta, programa, tipo_documento, usuario_equipo RESTART IDENTITY CASCADE;
+TRUNCATE paso_responsable, responsable, recurso, paso, ruta, programa, tipo_documento, usuario_equipo RESTART IDENTITY CASCADE;
 
 -- ------------------------------------------------------------
 -- Programas y rutas
@@ -71,6 +71,51 @@ CROSS JOIN (VALUES
     (6, 'Mudanza y alta',   'Se muda y la dan de alta en Educación, imprescindible para cobrar.',                    30, false, NULL)                     -- est.
 ) AS v(orden, nombre, descripcion, dias, doc, hito)
 WHERE r.nombre IN ('Primaria', 'Secundaria');
+
+-- ------------------------------------------------------------
+-- De quién depende cada paso y qué hacer en él (ejemplos, por validar con la empresa)
+-- ------------------------------------------------------------
+
+-- El orden de inserción es el orden en que se leen ("la profe y el equipo").
+INSERT INTO responsable (nombre, tipo) VALUES
+    ('la profe',            'profe'),
+    ('las crèches',         'externo'),
+    ('el equipo',           'equipo'),
+    ('el Teaching Council', 'externo'),
+    ('los centros',         'externo'),
+    ('la administración',   'externo');
+
+CREATE TEMP TABLE tmp_guia (ruta text, orden int, quien text[], accion text) ON COMMIT DROP;
+INSERT INTO tmp_guia VALUES
+    ('Crèche', 1, '{la profe,el equipo}',    'Mira el vídeo de bienvenida y apunta tus dudas para la primera sesión.'),
+    ('Crèche', 2, '{la profe,el equipo}',    'Termina tu CV y tu carta de presentación en formato irlandés. El equipo los revisa contigo.'),
+    ('Crèche', 3, '{la profe}',              'Escribe a las crèches y envíales tu candidatura.'),
+    ('Crèche', 4, '{las crèches}',           'Practica la entrevista con las preguntas más habituales de las crèches.'),
+    ('Crèche', 5, '{las crèches,el equipo}', 'Comparte la oferta con el equipo y presenta los papeles a tiempo.'),
+    ('Crèche', 6, '{la profe}',              'Reserva alojamiento para tus primeras semanas.'),
+    ('Crèche', 7, '{la profe,el equipo}',    'Pide cita para el número PPS en cuanto tengas dirección.');
+INSERT INTO tmp_guia
+SELECT r, v.orden, v.quien::text[], v.accion
+FROM (VALUES ('Primaria'), ('Secundaria')) AS rr(r)
+CROSS JOIN (VALUES
+    (1, '{la profe}',            'Escanea tu título y tu certificado de inglés C1 en buena calidad.'),
+    (2, '{la profe,el equipo}',  'Rellena el formulario online del Teaching Council con la guía paso a paso.'),
+    (3, '{el Teaching Council}', 'Mientras esperas, completa el Garda Vetting: la comprobación de antecedentes para trabajar con niños.'),
+    (4, '{la profe,el equipo}',  'Envía el primer borrador de tu CV para que el equipo lo revise.'),
+    (5, '{los centros}',         'Practica la entrevista con las preguntas más habituales de los centros irlandeses.'),
+    (6, '{la administración}',   'Pide cita para el número PPS en cuanto tengas dirección en Irlanda.')
+) AS v(orden, quien, accion);
+
+UPDATE paso p SET siguiente_accion = g.accion
+FROM tmp_guia g JOIN ruta r ON r.nombre = g.ruta
+WHERE p.ruta_id = r.id AND p.orden = g.orden;
+
+INSERT INTO paso_responsable (paso_id, responsable_id)
+SELECT p.id, re.id
+FROM tmp_guia g
+JOIN ruta r ON r.nombre = g.ruta
+JOIN paso p ON p.ruta_id = r.id AND p.orden = g.orden
+JOIN responsable re ON re.nombre = ANY (g.quien);
 
 -- ------------------------------------------------------------
 -- Recursos (vídeos de Vimeo de ejemplo, enlaces y materiales de ejemplo)

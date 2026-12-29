@@ -40,6 +40,24 @@ CREATE INDEX IF NOT EXISTS paso_ruta_orden_idx ON paso (ruta_id, orden);
 CREATE UNIQUE INDEX IF NOT EXISTS paso_hito_uk ON paso (ruta_id, hito_codigo)
     WHERE hito_codigo IS NOT NULL AND activo;
 
+-- Qué tiene que hacer la profe en este paso. Como ALTER para que llegue a tablas ya creadas.
+ALTER TABLE paso ADD COLUMN IF NOT EXISTS siguiente_accion text;
+
+-- Quién puede intervenir en un paso. El equipo amplía la lista (p. ej. al abrir un país nuevo).
+CREATE TABLE IF NOT EXISTS responsable (
+    id      integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre  text NOT NULL,                            -- como lo lee la profe: "el Teaching Council"
+    tipo    text NOT NULL CHECK (tipo IN ('profe', 'equipo', 'externo'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS responsable_nombre_uk ON responsable (lower(nombre));
+
+-- De quién depende cada paso (uno o varios).
+CREATE TABLE IF NOT EXISTS paso_responsable (
+    paso_id         integer NOT NULL REFERENCES paso(id) ON DELETE CASCADE,
+    responsable_id  integer NOT NULL REFERENCES responsable(id),
+    PRIMARY KEY (paso_id, responsable_id)
+);
+
 CREATE TABLE IF NOT EXISTS recurso (
     id       integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     paso_id  integer NOT NULL REFERENCES paso(id),

@@ -1,7 +1,7 @@
 # Modelo de datos · Profes Nómadas
 
 Explicación del modelo entidad-relación que implementa [db/00_schema.sql](../db/00_schema.sql) (PostgreSQL 16).
-Estado a 22 de diciembre de 2026. Si cambia el esquema, hay que actualizar este documento, el [UML](uml.md) y el ER del [README](../README.md).
+Estado a 29 de diciembre de 2026. Si cambia el esquema, hay que actualizar este documento, el [UML](uml.md) y el ER del [README](../README.md).
 
 ## 1. La idea en un párrafo
 
@@ -9,12 +9,12 @@ El equipo define **programas**, cada uno con sus **rutas**, formadas por **pasos
 
 | Bloque | Tablas | Cambia cuando… |
 |---|---|---|
-| Catálogo (la plantilla) | `programa`, `ruta`, `paso`, `recurso`, `tipo_documento` | el equipo edita un curso |
+| Catálogo (la plantilla) | `programa`, `ruta`, `paso`, `recurso`, `responsable`, `paso_responsable`, `tipo_documento` | el equipo edita un curso |
 | Personas | `profe`, `profe_datos_personales`, `usuario_equipo` | hay un alta o un cambio de datos |
 | Seguimiento | `progreso_paso`, `documento` | la profe avanza |
 | Histórico | `evento`, `interaccion` | pasa algo |
 
-Son 12 tablas.
+Son 14 tablas.
 
 ## 2. Diagrama entidad-relación
 
@@ -23,6 +23,8 @@ erDiagram
   PROGRAMA ||--o{ RUTA : tiene
   RUTA ||--o{ PASO : ordena
   PASO ||--o{ RECURSO : ofrece
+  PASO ||--o{ PASO_RESPONSABLE : "depende de"
+  RESPONSABLE ||--o{ PASO_RESPONSABLE : interviene
   RUTA ||--o{ PROFE : "asignada a"
   PROFE ||--o| PROFE_DATOS_PERSONALES : "se identifica con"
   PROFE ||--o{ PROGRESO_PASO : avanza
@@ -55,6 +57,16 @@ erDiagram
     bool requiere_documento
     text hito_codigo
     bool activo
+    text siguiente_accion
+  }
+  RESPONSABLE {
+    int id PK
+    text nombre UK
+    text tipo "profe|equipo|externo"
+  }
+  PASO_RESPONSABLE {
+    int paso_id PK, FK
+    int responsable_id PK, FK
   }
   RECURSO {
     int id PK
@@ -164,6 +176,24 @@ Salvo que se indique «opcional», todas las columnas son obligatorias.
 | `requiere_documento` | booleano | Por defecto, no |
 | `hito_codigo` | texto, opcional | Enlaza con un hito del histórico de la empresa. No se repite entre los pasos activos de una ruta |
 | `activo` | booleano | Un paso con progreso se archiva, no se borra |
+| `siguiente_accion` | texto, opcional | Qué tiene que hacer la profe en este paso |
+
+**`responsable`**: quién puede intervenir en un paso. El equipo amplía la lista sin tocar código.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | entero autogenerado | Clave primaria |
+| `nombre` | texto | Como lo lee la profe («el Teaching Council»). Único sin distinguir mayúsculas |
+| `tipo` | texto | `profe`, `equipo` o `externo` |
+
+**`paso_responsable`**: de quién depende cada paso. Resuelve la relación muchos a muchos entre `paso` y `responsable`.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `paso_id` | entero | → `paso`. Clave primaria junto con `responsable_id` |
+| `responsable_id` | entero | → `responsable` |
+
+La frase «la profe y el equipo» no se guarda: se compone uniendo los nombres. Describe el paso en general, no la situación de cada profe.
 
 **`recurso`**: vídeos, enlaces y materiales de un paso.
 
@@ -288,7 +318,8 @@ Estas reglas se cumplen aunque el código de la aplicación tenga un fallo.
 **Al borrar:**
 - Borrar una **profe** borra en cascada sus datos personales, progreso, documentos, eventos e interacciones. Los ficheros del bucket no se borran solos.
 - Borrar a alguien del **equipo** conserva sus interacciones, con el autor vacío.
-- No se puede borrar un **programa, ruta, paso o tipo de documento** que esté en uso.
+- No se puede borrar un **programa, ruta, paso, responsable o tipo de documento** que esté en uso.
+- Borrar un **paso** sin usar borra sus asignaciones de responsables.
 
 ## 5. Privacidad
 

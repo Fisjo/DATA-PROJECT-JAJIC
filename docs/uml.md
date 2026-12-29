@@ -1,7 +1,7 @@
 # UML · Profes Nómadas
 
 Diagramas UML de la base de datos que implementa [db/00_schema.sql](../db/00_schema.sql).
-Estado a 22 de diciembre de 2026. El detalle de cada columna y las reglas están en [modelo-datos.md](modelo-datos.md).
+Estado a 29 de diciembre de 2026. El detalle de cada columna y las reglas están en [modelo-datos.md](modelo-datos.md).
 
 Si cambia el esquema, hay que actualizar este documento en el mismo PR.
 
@@ -32,6 +32,12 @@ classDiagram
     requiere_documento: boolean = false
     hito_codigo: text [0..1]
     activo: boolean = true
+    siguiente_accion: text [0..1]
+  }
+  class Responsable {
+    id: int PK
+    nombre: text
+    tipo: TipoResponsable
   }
   class Recurso {
     id: int PK
@@ -94,6 +100,7 @@ classDiagram
   Programa "1" -- "0..*" Ruta : tiene
   Ruta "1" -- "0..*" Paso : ordena
   Paso "1" -- "0..*" Recurso : ofrece
+  Paso "0..*" -- "0..*" Responsable : depende de
   Ruta "1" -- "0..*" Profe : asignada a
   Profe "1" *-- "0..1" ProfeDatosPersonales : se identifica con
   Profe "1" *-- "0..*" ProgresoPaso : avanza
@@ -111,6 +118,7 @@ classDiagram
 - **Línea simple (asociación):** los dos lados existen por separado. No se puede borrar un programa, ruta, paso o tipo de documento en uso. Al borrar a alguien del equipo, sus interacciones se conservan sin autor.
 - **`[0..1]`:** el atributo es opcional. **`= valor`:** valor por defecto.
 - **`PK`:** clave primaria. Las claves ajenas no se escriben como atributos porque ya las representan las líneas.
+- La relación entre `Paso` y `Responsable` es la tabla `paso_responsable`, que no tiene atributos propios.
 - `ProgresoPaso` es la clase que une `Profe` y `Paso`: se identifica por los dos a la vez. `ProfeDatosPersonales` se identifica por su `Profe`.
 - Las clases no tienen operaciones porque son tablas; la lógica está en la API.
 
@@ -146,6 +154,12 @@ classDiagram
     subido
     validado
     rechazado
+  }
+  class TipoResponsable {
+    <<enumeration>>
+    profe
+    equipo
+    externo
   }
   class TipoRecurso {
     <<enumeration>>
