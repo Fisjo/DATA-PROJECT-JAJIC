@@ -96,3 +96,38 @@ def test_ruta_para_otro_pais(client, cab, ruta):
         "/api/admin/rutas", headers=cab, json={"programa_id": ruta.programa_id, "pais": "gb", "nombre": "Ruta UK"}
     )
     assert r.status_code == 201 and r.json()["pais"] == "GB"
+
+
+def test_crear_curso_completo_copiando_recursos(client, cab, db, ruta):
+    p1 = pasos_de(db, ruta.id)[0]
+    db.add_all(
+        [
+            Recurso(paso_id=p1.id, tipo="enlace", titulo="Guía", url="https://example.com/guia"),
+            Recurso(paso_id=p1.id, tipo="material", titulo="Fichero", storage_path="recursos/test.pdf"),
+        ]
+    )
+    db.flush()
+    cuerpo = {
+        "programa_nuevo": "Programa Test Curso",
+        "pais": "fi",
+        "nombre": "Curso test",
+        "pasos": [{"nombre": "Uno", "dias_esperados": 5, "copiar_recursos_de": p1.id}, {"nombre": "Dos"}],
+    }
+    r = client.post("/api/admin/cursos", headers=cab, json=cuerpo)
+    assert r.status_code == 201, r.text
+    curso = r.json()
+    assert (curso["programa"], curso["pais"], curso["total_pasos"]) == ("programa test curso", "FI", 2)
+    pasos = client.get(f"/api/admin/rutas/{curso['id']}/pasos", headers=cab).json()
+    assert [(p["orden"], p["nombre"]) for p in pasos] == [(1, "Uno"), (2, "Dos")]
+    # El enlace se copia; el fichero subido, no.
+    assert [x["titulo"] for x in pasos[0]["recursos"]] == ["Guía"]
+    assert client.post("/api/admin/cursos", headers=cab, json=cuerpo).status_code == 409
+
+
+def test_crear_curso_valida_programa_y_pasos(client, cab, ruta):
+    base = {"pais": "IE", "nombre": "Otro", "pasos": [{"nombre": "Uno"}]}
+    assert client.post("/api/admin/cursos", headers=cab, json=base).status_code == 422
+    ambos = {**base, "programa_id": ruta.programa_id, "programa_nuevo": "x"}
+    assert client.post("/api/admin/cursos", headers=cab, json=ambos).status_code == 422
+    vacio = {**base, "programa_id": ruta.programa_id, "pasos": []}
+    assert client.post("/api/admin/cursos", headers=cab, json=vacio).status_code == 422

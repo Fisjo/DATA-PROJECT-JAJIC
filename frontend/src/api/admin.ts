@@ -7,11 +7,12 @@ import type {
   AltaEquipo,
   AltaProfe,
   CanalInteraccion,
+  Ciudad,
   ConfigPanel,
+  CursoNuevo,
   DatosPaso,
   DatosPersonales,
   Documento,
-  DuracionesRuta,
   EstadoDocumento,
   EstadoProfe,
   FichaProfe,
@@ -101,17 +102,15 @@ export const adminApi = {
   // Alta
   alta: (datos: AltaProfe | AltaEquipo) => pedir<ResultadoAlta>('/admin/usuarios', json('POST', datos)),
 
-  // Resumen y métricas
+  // Resumen y ciudades
   resumen: () => pedir<Resumen>('/admin/resumen'),
-  duraciones: () => pedir<DuracionesRuta[]>('/admin/metricas/duraciones'),
+  ciudades: () => pedir<Ciudad[]>('/admin/ciudades'),
 
   // Cursos
   programas: () => pedir<Programa[]>('/admin/programas'),
-  crearPrograma: (nombre: string) => pedir<Programa>('/admin/programas', json('POST', { nombre })),
   rutas: () => pedir<Ruta[]>('/admin/rutas'),
   ruta: (id: number) => pedir<Ruta>(`/admin/rutas/${id}`),
-  crearRuta: (datos: { programa_id: number; pais: string; nombre: string }) =>
-    pedir<Ruta>('/admin/rutas', json('POST', datos)),
+  crearCurso: (datos: CursoNuevo) => pedir<Ruta>('/admin/cursos', json('POST', datos)),
   editarRuta: (id: number, datos: { nombre?: string; pais?: string; activa?: boolean }) =>
     pedir<Ruta>(`/admin/rutas/${id}`, json('PATCH', datos)),
   pasos: (rutaId: number) => pedir<PasoCurso[]>(`/admin/rutas/${rutaId}/pasos`),

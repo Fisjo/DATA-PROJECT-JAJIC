@@ -50,7 +50,7 @@ fi
 echo "▶ Reiniciando el esquema (se borran los datos locales)..."
 psql -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
 
-for f in 00_schema.sql 01_referencia.sql 02_profes.sql 03_actividad.sql; do
+for f in 00_schema.sql 01_referencia.sql 02_profes.sql 03_actividad.sql 04_ciudades.sql; do
     echo "▶ Ejecutando $f"
     psql < "db/$f"
 done

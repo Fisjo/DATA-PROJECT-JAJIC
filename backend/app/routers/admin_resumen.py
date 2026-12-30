@@ -1,27 +1,53 @@
 """Cuadro de mando del panel y duración real de cada paso frente a `dias_esperados`."""
 
-from collections import Counter
+from collections.abc import Iterable
 
 from fastapi import APIRouter
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.catalogos import TEXTO_SEMAFORO
 from app.config import ajustes
 from app.deps import Db, Usuario
-from app.esquemas import Contador, DuracionesRuta, DuracionPaso, PasoContador, Resumen
-from app.servicios.consultas import SQL_HISTORICO, Filtros, filas_profes
+from app.esquemas import (
+    Atencion,
+    CiudadResumen,
+    Contador,
+    DuracionesRuta,
+    DuracionPaso,
+    EtapaViaje,
+    Resumen,
+    Semaforos,
+    ViajeRuta,
+)
+from app.modelos import Ciudad
+from app.routers.admin_profes import fila_out
+from app.servicios.consultas import ATENCION, SQL_HISTORICO, FilaProfe, Filtros, filas_profes
 
 router = APIRouter(tags=["resumen"])
 
+PRIORITARIAS = 6
+
+
+def contar_semaforos(filas: Iterable[FilaProfe]) -> dict[str, int]:
+    """Total y reparto por semáforo. El total puede ser mayor que la suma: las no activas no tienen semáforo."""
+    c = Semaforos().model_dump()
+    for f in filas:
+        c["total"] += 1
+        if f.semaforo:
+            c[f.semaforo.value] += 1
+    return c
+
+
+def _con_motivo(filas: list[FilaProfe], filtro: str) -> int:
+    return sum(1 for f in filas if ATENCION[filtro] & set(f.motivos))
+
 
 @router.get("/resumen", response_model=Resumen)
-def resumen(db: Db, _: Usuario) -> Resumen:
-    activas = filas_profes(db, Filtros(estado="activa"))
-    a = ajustes()
-
-    programas = Counter(f.programa for f in activas)
-    pasos = Counter((f.ruta, f.paso_orden, f.paso_nombre) for f in activas if f.paso_id is not None)
-    semaforo = Counter(f.semaforo.value for f in activas if f.semaforo)
+def resumen(db: Db, usuario: Usuario) -> Resumen:
+    # Las bajas no cuentan en ningún número del resumen.
+    filas = [f for f in filas_profes(db, Filtros(orden="atencion")) if f.estado != "baja"]
+    activas = [f for f in filas if f.estado == "activa"]
+    semaforos = contar_semaforos(activas)
 
     extra = (
         db.execute(
@@ -34,20 +60,71 @@ def resumen(db: Db, _: Usuario) -> Resumen:
         .mappings()
         .one()
     )
-    nombres_programa = [n for (n,) in db.execute(text("SELECT nombre FROM programa ORDER BY id"))]
+
+    viajes = []
+    for r in duraciones(db, usuario):
+        suyas = [f for f in filas if f.ruta_id == r.ruta_id]
+        en_viaje = [f for f in suyas if f.estado == "activa" and f.paso_id is not None]
+        viajes.append(
+            ViajeRuta(
+                ruta_id=r.ruta_id,
+                ruta=r.ruta,
+                programa=r.programa,
+                pais=r.pais,
+                en_viaje=len(en_viaje),
+                llegadas=sum(1 for f in suyas if f.estado == "llegada"),
+                etapas=[
+                    EtapaViaje(
+                        paso_id=p.paso_id,
+                        orden=p.orden,
+                        paso=p.paso,
+                        dias_esperados=p.dias_esperados,
+                        mediana=p.mediana,
+                        **contar_semaforos(f for f in en_viaje if f.paso_id == p.paso_id),
+                    )
+                    for p in r.pasos
+                ],
+            )
+        )
+
+    por_ciudad: dict[int, list[FilaProfe]] = {}
+    for f in filas:
+        if f.ciudad_id is not None:
+            por_ciudad.setdefault(f.ciudad_id, []).append(f)
+    ciudades = [
+        CiudadResumen(id=c.id, nombre=c.nombre, pais=c.pais, lat=c.lat, lon=c.lon, **contar_semaforos(por_ciudad[c.id]))
+        for c in db.scalars(select(Ciudad).where(Ciudad.id.in_(por_ciudad)))
+    ]
+    ciudades.sort(key=lambda c: (-c.total, c.nombre))
 
     return Resumen(
         profes_activas=len(activas),
-        inactivas=sum(1 for f in activas if f.dias_sin_interaccion >= a.dias_inactividad),
+        inactivas=sum(1 for f in activas if f.dias_sin_interaccion >= ajustes().dias_inactividad),
         documentos_pendientes=extra["documentos_pendientes"],
         altas_mes=extra["altas_mes"],
-        por_programa=[Contador(clave=n, texto=n, total=programas.get(n, 0)) for n in nombres_programa],
-        por_paso=[
-            PasoContador(ruta=ruta, orden=orden, paso=paso, total=total)
-            for (ruta, orden, paso), total in sorted(pasos.items(), key=lambda x: (x[0][0], x[0][1]))
-        ],
-        semaforo=[Contador(clave=k, texto=v, total=semaforo.get(k, 0)) for k, v in TEXTO_SEMAFORO.items()],
+        semaforo=[Contador(clave=k, texto=v, total=semaforos[k]) for k, v in TEXTO_SEMAFORO.items()],
+        atencion=Atencion(
+            total=_con_motivo(filas, "todas"),
+            dudas=_con_motivo(filas, "duda"),
+            documentos=_con_motivo(filas, "documentos"),
+            retrasadas=_con_motivo(filas, "retraso"),
+        ),
+        prioritarias=[fila_out(f) for f in _variadas(filas)],
+        viajes=viajes,
+        ciudades=ciudades,
+        sin_ciudad=sum(1 for f in filas if f.ciudad_id is None),
     )
+
+
+def _variadas(filas: list[FilaProfe]) -> list[FilaProfe]:
+    """Las primeras de cada motivo por turnos, para que un motivo con muchas no tape a los demás."""
+    colas = [[f for f in filas if ATENCION[m] & set(f.motivos)] for m in ("duda", "documentos", "retraso")]
+    elegidas: list[FilaProfe] = []
+    for turno in range(PRIORITARIAS):
+        for cola in colas:
+            if turno < len(cola) and cola[turno] not in elegidas:
+                elegidas.append(cola[turno])
+    return elegidas[:PRIORITARIAS]
 
 
 @router.get("/metricas/duraciones", response_model=list[DuracionesRuta])
@@ -56,7 +133,7 @@ def duraciones(db: Db, _: Usuario) -> list[DuracionesRuta]:
     filas = db.execute(
         text(
             f"""WITH h AS ({SQL_HISTORICO})
-                SELECT r.id AS ruta_id, r.nombre AS ruta, pr.nombre AS programa,
+                SELECT r.id AS ruta_id, r.nombre AS ruta, pr.nombre AS programa, r.pais,
                        s.id AS paso_id, s.orden, s.nombre AS paso, s.dias_esperados,
                        coalesce(h.muestra, 0) AS muestra, h.p50 AS mediana, h.p90
                 FROM ruta r
@@ -70,7 +147,7 @@ def duraciones(db: Db, _: Usuario) -> list[DuracionesRuta]:
     for f in filas:
         ruta = rutas.setdefault(
             f["ruta_id"],
-            DuracionesRuta(ruta_id=f["ruta_id"], ruta=f["ruta"], programa=f["programa"], pasos=[]),
+            DuracionesRuta(ruta_id=f["ruta_id"], ruta=f["ruta"], programa=f["programa"], pais=f["pais"], pasos=[]),
         )
         ruta.pasos.append(
             DuracionPaso(

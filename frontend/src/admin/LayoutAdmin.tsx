@@ -1,24 +1,26 @@
 import { useEffect, useState } from 'react'
-import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { adminApi, ErrorApi } from '../api/admin'
 import type { UsuarioEquipo } from '../api/tiposAdmin'
+import { IconoAlta, IconoAula, IconoPersonas, IconoProceso } from '../componentes/Iconos'
 import { Cargando } from './comunes'
 import { cerrarSesionAdmin, leerSesionAdmin } from './sesionAdmin'
 
 const NAV = [
-  { to: '/admin', texto: 'Resumen', fin: true },
-  { to: '/admin/profes', texto: 'Profes', fin: false },
-  { to: '/admin/documentos', texto: 'Documentos', fin: false },
-  { to: '/admin/alta', texto: 'Alta de usuario', fin: false },
-  { to: '/admin/cursos', texto: 'Cursos', fin: false },
+  { to: '/admin', texto: 'Resumen', fin: true, Icono: IconoProceso },
+  { to: '/admin/profes', texto: 'Profes', fin: false, Icono: IconoPersonas },
+  { to: '/admin/alta', texto: 'Nueva alta', fin: false, Icono: IconoAlta },
+  { to: '/admin/cursos', texto: 'Cursos', fin: false, Icono: IconoAula },
 ]
 
 /** Marco del panel del equipo (escritorio): barra lateral + contenido. */
 export function LayoutAdmin() {
   const sesion = leerSesionAdmin()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [usuario, setUsuario] = useState<UsuarioEquipo | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [dudas, setDudas] = useState(0)
 
   useEffect(() => {
     document.title = 'Profes Nómadas · Panel del equipo'
@@ -34,6 +36,16 @@ export function LayoutAdmin() {
     })
   }, [sesion, navigate])
 
+  // Dudas sin responder: se refresca al cambiar de pantalla. Si falla, no se enseña el aviso.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    if (!sesion) return
+    adminApi.listarProfes({ atencion: 'duda', por_pagina: 1 }).then(
+      (r) => setDudas(r.total),
+      () => setDudas(0),
+    )
+  }, [sesion, pathname])
+
   if (!sesion) return <Navigate to="/admin/login" replace />
 
   const salir = () => {
@@ -43,24 +55,30 @@ export function LayoutAdmin() {
 
   return (
     <div className="flex min-h-dvh min-w-[1024px] bg-crema">
-      <aside className="sticky top-0 flex h-dvh w-60 flex-none flex-col border-r border-borde bg-white px-4 py-6">
-        <p className="m-0 px-3 font-titulo text-lg leading-tight text-tinta">
-          Profes Nómadas
-          <span className="block font-sans text-xs font-semibold tracking-wide text-suave uppercase">Panel del equipo</span>
-        </p>
-        <nav aria-label="Secciones del panel" className="mt-8 flex flex-col gap-1">
-          {NAV.map((n) => (
+      <aside className="sticky top-0 flex h-dvh w-60 flex-none flex-col border-r border-linea bg-white px-4 py-6">
+        <Link to="/admin" className="px-3">
+          <img src="/marca/logo.webp" alt="Profes Nómadas" className="w-full" />
+        </Link>
+        <nav aria-label="Secciones del panel" className="mt-9 flex flex-col gap-1.5">
+          {NAV.map(({ to, texto, fin, Icono }) => (
             <NavLink
-              key={n.to}
-              to={n.to}
-              end={n.fin}
+              key={to}
+              to={to}
+              end={fin}
               className={({ isActive }) =>
-                `rounded-xl px-3 py-2.5 text-sm font-bold no-underline outline-none focus-visible:ring-2 focus-visible:ring-coral ${
-                  isActive ? 'bg-coral-claro text-coral-oscuro' : 'text-texto hover:bg-fondo-gris'
+                `flex items-center gap-3 rounded-full px-4 py-2.5 text-[15px] font-bold no-underline transition outline-none focus-visible:ring-2 focus-visible:ring-coral ${
+                  isActive ? 'bg-mostaza-claro text-coral' : 'text-texto hover:bg-crema hover:text-tinta'
                 }`
               }
             >
-              {n.texto}
+              <Icono size={20} />
+              {texto}
+              {to === '/admin/profes' && dudas > 0 && (
+                <span className="ml-auto rounded-full bg-coral px-2 py-0.5 text-xs text-white tabular-nums">
+                  {dudas}
+                  <span className="sr-only"> dudas sin responder</span>
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

@@ -31,7 +31,7 @@ Login: hasta el 14 ene, selector de usuario de demo; después Firebase Auth / Id
 ## 5. Datos y privacidad
 - `data/DatosDataProject.csv` (y `.xlsx`) es el **histórico real de la empresa, seudonimizado** (códigos tipo `Profe NNNN`). Es **solo de referencia**: para calcular duraciones agregadas (p50/p90 por paso, embudo, abandono) y para calibrar el seed ficticio.
 - **Prohibido** copiar filas o códigos de `data/` a `db/`, tests, fixtures, logs, ejemplos de documentación, BigQuery o prompts a servicios externos. Fuera de `data/` solo pueden aparecer **agregados** (medianas, percentiles, conteos).
-- El seed (`db/01_referencia.sql`, `db/02_profes.sql`, `db/03_actividad.sql`) genera profes **inventadas** (`F001`–`F300`); las duraciones se muestrean de la distribución agregada. Son **solo para desarrollo y demo**: borran datos al empezar y se niegan a ejecutarse si hay profes con otro código. No los uses contra datos reales.
+- El seed (`db/01_referencia.sql`, `db/02_profes.sql`, `db/03_actividad.sql`) genera profes **inventadas** (`F001`–`F300`); las duraciones se muestrean de la distribución agregada. Son **solo para desarrollo y demo**: borran datos al empezar y se niegan a ejecutarse si hay profes con otro código. No los uses contra datos reales. `db/04_ciudades.sql` añade ciudades y perfil a esas mismas profes sin borrar nada.
 - BigQuery y cualquier export solo llevan `codigo` de profe: nunca nombre, email, teléfono, CV, notas de llamada ni conversaciones.
 - Vídeos (Vimeo) y enlaces de ejemplo en desarrollo.
 
@@ -43,6 +43,7 @@ docker compose up -d --build              # desde la raíz: frontend, FastAPI, P
 docker compose ps -a                      # estado de los servicios
 docker compose down                       # conserva los volúmenes
 bash db/cargar.sh                         # solo para inicializar o reiniciar la demo: borra public y sincroniza los PDF
+docker compose exec -T postgres psql -U profes -d profes < db/00_schema.sql   # poner al día una BBDD ya cargada, sin borrar datos (después, igual con db/04_ciudades.sql)
 cd backend && uv sync                      # crea backend/.venv con Python 3.12 y las dependencias (la primera vez y al cambiar uv.lock)
 cd backend && source .venv/Scripts/activate  # venv en Git Bash para Windows (Scripts, no bin)
 uvicorn app.main:app --reload              # API en local: http://localhost:8000/docs (con la BBDD de db/ levantada)

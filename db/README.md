@@ -23,14 +23,22 @@ bash db/cargar.sh
 
 Para cambiar puertos o credenciales, copia [`.env.example`](../.env.example) a `.env` en la raíz antes del primer arranque.
 
-## Los 4 ficheros SQL (se ejecutan en este orden)
+## Los 5 ficheros SQL (se ejecutan en este orden)
 
 | Fichero | Qué hace |
 |---|---|
-| `00_schema.sql` | Crea las 12 tablas con sus claves, restricciones e índices. Solo estructura, sin datos. |
+| `00_schema.sql` | Crea las 13 tablas con sus claves, restricciones e índices. Solo estructura, sin datos. |
 | `01_referencia.sql` | Catálogo: 3 programas, 3 rutas, 19 pasos (con hitos y días esperados calibrados con el CSV de la empresa), recursos de ejemplo, tipos de documento y 3 usuarios del equipo. |
 | `02_profes.sql` | 300 profes ficticias (`F001`–`F300`) con datos personales, ruta y progreso. El reparto por programa y por paso sigue al CSV. |
 | `03_actividad.sql` | Documentos, eventos (logins, pasos hechos, ayudas…) e interacciones del equipo, coherentes con el progreso de cada profe. |
+| `04_ciudades.sql` | Ciudades de España e Irlanda, ciudad y perfil inventados de las profes ficticias y unas pocas dudas sin responder. **No borra nada.** |
+
+**¿Ya tenías la base cargada?** No hace falta reiniciarla. Desde la raíz, esto añade la tabla y las columnas nuevas sin borrar datos (se puede repetir):
+
+```bash
+docker compose exec -T postgres psql -U profes -d profes < db/00_schema.sql
+docker compose exec -T postgres psql -U profes -d profes < db/04_ciudades.sql
+```
 
 Lo que conviene saber:
 - Las fechas son **relativas a hoy**, para que el panel no "envejezca". Los datos no son idénticos entre ejecuciones, pero la estructura sí.

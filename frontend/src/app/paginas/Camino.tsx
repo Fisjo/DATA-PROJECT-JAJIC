@@ -20,7 +20,7 @@ export function Camino() {
     <>
       <Cabecera className="px-5 pt-[22px] pb-[18px]">
         <p className="m-0 mb-1.5 text-[13px] font-semibold">{tracker.programa_texto}</p>
-        <h1 className="m-0 font-titulo text-[25px] leading-[1.12] font-normal">Mi camino a Irlanda</h1>
+        <h1 className="m-0 font-titulo text-[25px] leading-[1.12] font-bold">Mi camino a Irlanda</h1>
         <p className="m-0 mt-1.5 text-sm font-semibold">
           {hechos} de {tracker.pasos.length} pasos hechos
         </p>

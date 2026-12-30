@@ -49,6 +49,12 @@ WITH ult_evento AS (
 ult_interaccion AS (
     SELECT profe_id, max(ts) AS ts FROM interaccion WHERE canal <> 'recordatorio' GROUP BY profe_id
 ),
+ult_ayuda AS (
+    SELECT profe_id, max(ts) AS ts FROM evento WHERE tipo = 'ayuda' GROUP BY profe_id
+),
+docs_subidos AS (
+    SELECT profe_id, count(*)::int AS total FROM documento WHERE estado = 'subido' GROUP BY profe_id
+),
 total_pasos AS (
     SELECT ruta_id, count(*)::int AS total FROM paso WHERE activo GROUP BY ruta_id
 )
@@ -59,6 +65,10 @@ SELECT p.id, p.codigo, d.nombre, p.estado, p.fecha_alta,
        (now()::date - cur.inicio::date) AS dias_en_paso,
        u.ultima AS ultima_interaccion,
        (now()::date - u.ultima::date) AS dias_sin_interaccion,
+       coalesce(ds.total, 0) AS docs_pendientes,
+       -- Duda sin responder: pidió ayuda y el equipo no ha hablado con ella desde entonces.
+       CASE WHEN ui.ts IS NULL OR ay.ts > ui.ts THEN ay.ts END AS duda_desde,
+       c.id AS ciudad_id, c.nombre AS ciudad, c.pais AS ciudad_pais,
        (SELECT array_agg(coalesce(g.estado, 'pendiente') ORDER BY s.orden)
           FROM paso s
           LEFT JOIN progreso_paso g ON g.paso_id = s.id AND g.profe_id = p.id
@@ -70,6 +80,9 @@ JOIN programa pr ON pr.id = r.programa_id
 LEFT JOIN total_pasos tp ON tp.ruta_id = r.id
 LEFT JOIN ult_evento ue ON ue.profe_id = p.id
 LEFT JOIN ult_interaccion ui ON ui.profe_id = p.id
+LEFT JOIN ult_ayuda ay ON ay.profe_id = p.id
+LEFT JOIN docs_subidos ds ON ds.profe_id = p.id
+LEFT JOIN ciudad c ON c.id = CASE WHEN d.en_destino THEN d.ciudad_destino_id ELSE d.ciudad_origen_id END
 CROSS JOIN LATERAL (
     SELECT coalesce(greatest(p.ultimo_acceso, ue.ts, ui.ts), p.fecha_alta::timestamptz) AS ultima
 ) u
@@ -99,6 +112,7 @@ class Filtros:
     estado: str | None = None
     q: str | None = None
     profe_id: uuid.UUID | None = None
+    ciudad_id: int | None = None
     orden: str = "inactividad"
 
 
@@ -122,9 +136,54 @@ class FilaProfe:
     dias_en_paso: int | None
     ultima_interaccion: datetime
     dias_sin_interaccion: int
+    docs_pendientes: int
+    duda_desde: datetime | None
+    ciudad_id: int | None
+    ciudad: str | None
+    ciudad_pais: str | None
     tracker: list[str] = field(default_factory=list)
     semaforo: EstadoSemaforo | None = None
     referencia: Referencia | None = None
+    motivos: list[str] = field(default_factory=list)
+
+
+# Filtros de "necesita atención" de la lista → motivos que incluye cada uno.
+ATENCION: dict[str, set[str]] = {
+    "todas": {"duda", "documentos", "retraso", "inactiva"},
+    "duda": {"duda"},
+    "documentos": {"documentos"},
+    "retraso": {"retraso", "inactiva"},
+}
+
+
+def motivos_atencion(f: "FilaProfe") -> list[str]:
+    """Por qué el equipo tiene que mirar a esta profe, de más a menos urgente. Las bajas no cuentan."""
+    if f.estado == "baja":
+        return []
+    motivos = []
+    if f.duda_desde is not None:
+        motivos.append("duda")
+    if f.docs_pendientes:
+        motivos.append("documentos")
+    if f.semaforo == EstadoSemaforo.PARADO:
+        if f.referencia is not None and f.dias_en_paso is not None and f.dias_en_paso > f.referencia.p90:
+            motivos.append("retraso")
+        if f.dias_sin_interaccion >= ajustes().dias_inactividad:
+            motivos.append("inactiva")
+    return motivos
+
+
+def prioridad(f: "FilaProfe") -> tuple:
+    """Primero las dudas (la más antigua antes), luego los documentos y luego las que van con retraso."""
+    if "duda" in f.motivos and f.duda_desde is not None:
+        return (0, f.duda_desde.timestamp(), f.codigo)
+    if "documentos" in f.motivos:
+        return (1, -f.docs_pendientes, f.ultima_interaccion.timestamp(), f.codigo)
+    if f.motivos:
+        return (2, f.ultima_interaccion.timestamp(), f.codigo)
+    if f.semaforo == EstadoSemaforo.MAS_LENTO:
+        return (3, f.ultima_interaccion.timestamp(), f.codigo)
+    return (4, f.ultima_interaccion.timestamp(), f.codigo)
 
 
 def historico_pasos(db: Session) -> dict[int, Historico]:
@@ -173,6 +232,9 @@ def filas_profes(db: Session, filtros: Filtros) -> list[FilaProfe]:
     if filtros.profe_id is not None:
         condiciones.append("p.id = :profe_id")
         params["profe_id"] = filtros.profe_id
+    if filtros.ciudad_id is not None:
+        condiciones.append("c.id = :ciudad_id")
+        params["ciudad_id"] = filtros.ciudad_id
     orden = ORDENES.get(filtros.orden, ORDENES["inactividad"])
     sql = _SQL_LISTA.format(filtros=" AND ".join(condiciones), orden=orden)
 
@@ -188,5 +250,8 @@ def filas_profes(db: Session, filtros: Filtros) -> list[FilaProfe]:
             fila.dias_esperados,
             historico,
         )
+        fila.motivos = motivos_atencion(fila)
         filas.append(fila)
+    if filtros.orden == "atencion":
+        filas.sort(key=prioridad)
     return filas

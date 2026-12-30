@@ -1,7 +1,8 @@
 @import 'tailwindcss';
 
 /*
- * Colores y fuentes del diseño: valores exactos sacados de los HTML de docs/diseno/.
+ * Colores y fuentes del diseño: base de los HTML de docs/diseno/ + identidad de profesnomadas.com
+ * (Poppins en los títulos; mostaza, rosa, cielo y coral vivo; ilustraciones en public/marca/).
  * Las pantallas usan SOLO estos nombres (bg-coral, text-suave…), nunca un #color suelto.
  * Si el diseño cambia un color, se cambia aquí y en ningún otro sitio.
  */
@@ -22,6 +23,24 @@
   --color-coral-oscuro: #9a2e2a;
   --color-coral-claro: #fdeeec;
   --color-coral-chip: #fbe9e7;
+
+  /* Marca (profesnomadas.com): fondos y adornos. El coral vivo no se usa para texto pequeño: le falta contraste. */
+  --color-coral-vivo: #e94a4a;
+  --color-mostaza: #edd9a6;
+  --color-mostaza-claro: #fbf3e2;
+  --color-rosa: #dfbcdb;
+  --color-rosa-claro: #f6eaf4;
+  --color-cielo: #c9d7e5;
+  --color-cielo-claro: #edf3f8;
+
+  /* Avisos que esperan una acción */
+  --color-ambar-claro: #fbf0d3;
+  --color-ambar-oscuro: #6b4e0a;
+
+  /* Semáforo en gráficos: distinguibles con daltonismo; van siempre con el número o el texto al lado */
+  --color-bien: #4e9a63;
+  --color-lento: #e0a526;
+  --color-parado: #d6423f;
 
   /* Sobre / miel: círculo de la flecha, "En revisión", "Va un poco más lento" */
   --color-sobre: #f4e8cb;
@@ -48,7 +67,29 @@
   --color-degradado-4: #d9bbd6;
 
   --font-sans: 'Figtree', system-ui, sans-serif;
-  --font-titulo: 'Archivo Black', 'Arial Black', system-ui, sans-serif;
+  --font-titulo: 'Poppins', 'Figtree', system-ui, sans-serif;
+
+  --shadow-tarjeta: 0 1px 2px rgb(43 41 38 / 0.04), 0 8px 24px -12px rgb(43 41 38 / 0.12);
+  --shadow-alta: 0 2px 4px rgb(43 41 38 / 0.06), 0 18px 40px -16px rgb(43 41 38 / 0.24);
+
+  --animate-flotar: flotar 6s ease-in-out infinite;
+  --animate-aparecer: aparecer 0.35s ease-out both;
+
+  @keyframes flotar {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -8px;
+    }
+  }
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
 }
 
 html,
@@ -68,4 +109,18 @@ body {
     var(--color-degradado-3) 72%,
     var(--color-degradado-4) 100%
   );
+}
+
+/* Cabecera del panel: el atardecer de la web, de mostaza a rosa. */
+.cabecera-atardecer {
+  background: linear-gradient(100deg, var(--color-mostaza-claro) 0%, var(--color-mostaza) 42%, var(--color-rosa) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

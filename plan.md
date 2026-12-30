@@ -94,6 +94,11 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
   Hecho cuando: el admin da de alta una profe y la ve en la lista con su semáforo.
   - [~] **F2.9a** Lista de profes ordenada por inactividad (última interacción = máx. de `ultimo_acceso`, último `evento`, última `interaccion`; si no, `fecha_alta`), filtros, búsqueda y paginación en servidor + ficha de la profe (progreso, documentos, historial, datos personales) + acciones del admin. `(Claude · feat/admin-gestion)`
   - [~] **F2.9b** Registrar interacción (canal + categoría fija + nota corta), recordatorios a inactivas (email mock sin PII) y export CSV seudonimizado de la lista. `(Claude · feat/admin-gestion)`
+  - [~] **F2.9c** Rediseño de `/admin` con la identidad de profesnomadas.com: resumen con el viaje por etapas y su semáforo, mapa de ciudades y accesos directos a cada profe; Profes y Documentos unificados con lo urgente primero. `(Claude · feat/admin-viaje)` · R1, R5, R7
+    Hecho cuando: desde el resumen se llega en un clic a la ficha de una profe retrasada, y a sus documentos pendientes desde Profes.
+  - [~] **F2.9d** Alta personalizable (inglés, papeles que ya tiene, ciudades, mudanza, preferencias y campos libres) y creación de cursos en una pantalla, con vista previa del móvil. `(Claude · feat/admin-viaje)` · R1, R5, R6
+    Hecho cuando: tests del alta con ciudades y de `POST /cursos` (todo o nada) en verde.
+    Notas: las BBDD locales ya cargadas necesitan `00_schema.sql` + `04_ciudades.sql` (ver `db/README.md`). Países nuevos: añadir sus ciudades y, si se quiere mapa, su contorno en `frontend/src/admin/mapa.ts`.
 - [ ] **F2.10** CI en GitHub Actions: `ruff` + `pytest` (Postgres de servicio) y `npm run lint` + `npm run build` en cada PR.
   Hecho cuando: un PR de prueba muestra los checks en verde; `main` exige CI.
 

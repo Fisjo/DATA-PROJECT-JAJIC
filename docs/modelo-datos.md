@@ -9,12 +9,12 @@ El equipo define **programas**, cada uno con sus **rutas**, formadas por **pasos
 
 | Bloque | Tablas | Cambia cuando… |
 |---|---|---|
-| Catálogo (la plantilla) | `programa`, `ruta`, `paso`, `recurso`, `tipo_documento` | el equipo edita un curso |
+| Catálogo (la plantilla) | `programa`, `ruta`, `paso`, `recurso`, `tipo_documento`, `ciudad` | el equipo edita un curso |
 | Personas | `profe`, `profe_datos_personales`, `usuario_equipo` | hay un alta o un cambio de datos |
 | Seguimiento | `progreso_paso`, `documento` | la profe avanza |
 | Histórico | `evento`, `interaccion` | pasa algo |
 
-Son 12 tablas.
+Son 13 tablas.
 
 ## 2. Diagrama entidad-relación
 
@@ -25,6 +25,7 @@ erDiagram
   PASO ||--o{ RECURSO : ofrece
   RUTA ||--o{ PROFE : "asignada a"
   PROFE ||--o| PROFE_DATOS_PERSONALES : "se identifica con"
+  CIUDAD |o--o{ PROFE_DATOS_PERSONALES : "origen y destino (opcional)"
   PROFE ||--o{ PROGRESO_PASO : avanza
   PASO ||--o{ PROGRESO_PASO : registra
   PROFE ||--o{ DOCUMENTO : sube
@@ -79,6 +80,16 @@ erDiagram
     text telefono
     jsonb formulario_inicial
     text notas_llamada
+    int ciudad_origen_id FK
+    int ciudad_destino_id FK
+    bool en_destino
+  }
+  CIUDAD {
+    int id PK
+    text nombre "única por país"
+    text pais
+    float lat
+    float lon
   }
   PROGRESO_PASO {
     uuid profe_id PK, FK
@@ -186,6 +197,15 @@ Debe haber `url` o `storage_path`.
 | `nombre` | texto | Único |
 | `descripcion` | texto, opcional | |
 
+**`ciudad`**: ciudades de origen y destino, con coordenadas para el mapa del panel. Se cargan con `db/04_ciudades.sql`.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | entero autogenerado | Clave primaria |
+| `nombre` | texto | Único dentro de cada país |
+| `pais` | texto | Código ISO, igual que `ruta.pais` |
+| `lat`, `lon` | número | Centro aproximado de la ciudad |
+
 ### 3.2 Personas
 
 **`profe`**: la profe sin ningún dato que la identifique.
@@ -209,8 +229,11 @@ Los códigos del panel salen de la secuencia `profe_codigo_seq`, que no repite n
 | `nombre` | texto | |
 | `email` | texto | Único sin distinguir mayúsculas |
 | `telefono` | texto, opcional | |
-| `formulario_inicial` | JSON | Respuestas del formulario de captación |
+| `formulario_inicial` | JSON | Perfil de la profe: inglés, papeles que ya tiene (`papeles`), mudanza, preferencias y lo que añada el equipo. Las preguntas están en `CAMPOS_PERFIL` (`backend/app/catalogos.py`) |
 | `notas_llamada` | texto, opcional | |
+| `ciudad_origen_id` | entero, opcional | → `ciudad` |
+| `ciudad_destino_id` | entero, opcional | → `ciudad` |
+| `en_destino` | booleano | Por defecto, no. Si es sí, la profe está en `ciudad_destino_id`; si no, en `ciudad_origen_id` |
 
 **`usuario_equipo`**: quién usa el panel.
 

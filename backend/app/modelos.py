@@ -9,7 +9,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, Text, func
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Integer, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -78,6 +78,15 @@ class Profe(Base):
     datos: Mapped["ProfeDatosPersonales"] = relationship(back_populates="profe", uselist=False)
 
 
+class Ciudad(Base):
+    __tablename__ = "ciudad"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nombre: Mapped[str] = mapped_column(Text)
+    pais: Mapped[str] = mapped_column(Text)
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+
+
 class ProfeDatosPersonales(Base):
     """Única tabla con datos personales de la profe (R1)."""
 
@@ -88,6 +97,9 @@ class ProfeDatosPersonales(Base):
     telefono: Mapped[str | None] = mapped_column(Text)
     formulario_inicial: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     notas_llamada: Mapped[str | None] = mapped_column(Text)
+    ciudad_origen_id: Mapped[int | None] = mapped_column(ForeignKey("ciudad.id"))
+    ciudad_destino_id: Mapped[int | None] = mapped_column(ForeignKey("ciudad.id"))
+    en_destino: Mapped[bool] = mapped_column(Boolean, default=False)
 
     profe: Mapped[Profe] = relationship(back_populates="datos")
 

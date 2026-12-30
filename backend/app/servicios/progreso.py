@@ -11,6 +11,9 @@ from sqlalchemy.orm import Session
 
 from app.modelos import Evento, Paso, Profe, ProgresoPaso
 
+# Hito del catálogo que indica que la profe ya está en el país de destino.
+HITO_LLEGADA = "llega_a_irlanda"
+
 
 class ErrorProgreso(ValueError):
     pass
@@ -53,6 +56,8 @@ def marcar_hecho(db: Session, profe: Profe, paso_id: int, por: str, ahora: datet
         db.add(g)
     g.inicio = g.inicio or ahora
     g.estado, g.fin, g.completado_por = "hecho", ahora, por
+    if paso.hito_codigo == HITO_LLEGADA and profe.datos is not None:
+        profe.datos.en_destino = True
     db.flush()
     abrir_siguiente(db, profe, ahora)
     db.add(

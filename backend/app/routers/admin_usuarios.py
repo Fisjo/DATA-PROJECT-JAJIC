@@ -15,6 +15,7 @@ from app.config import ajustes
 from app.deps import Db, Usuario
 from app.esquemas import AltaEquipo, AltaOut, AltaProfe, Credenciales, UsuarioEquipoOut
 from app.modelos import Evento, Profe, ProfeDatosPersonales, ProgresoPaso, Ruta, UsuarioEquipo
+from app.servicios.ciudades import comprobar_ciudades
 from app.servicios.credenciales import PENDIENTE
 from app.servicios.progreso import pasos_activos
 
@@ -42,6 +43,8 @@ def alta_profe(db: Db, datos: AltaProfe, ahora: datetime) -> Profe:
     if db.scalar(select(func.count()).where(func.lower(ProfeDatosPersonales.email) == str(datos.email).lower())):
         raise HTTPException(status.HTTP_409_CONFLICT, "Ya hay una profe con ese email.")
 
+    comprobar_ciudades(db, datos.ciudad_origen_id, datos.ciudad_destino_id)
+
     profe = Profe(codigo=siguiente_codigo(db), ruta_id=ruta.id, estado="activa", fecha_alta=ahora.date())
     db.add(profe)
     db.flush()
@@ -53,6 +56,9 @@ def alta_profe(db: Db, datos: AltaProfe, ahora: datetime) -> Profe:
             telefono=datos.telefono or None,
             formulario_inicial=datos.formulario_inicial,
             notas_llamada=datos.notas_llamada or None,
+            ciudad_origen_id=datos.ciudad_origen_id,
+            ciudad_destino_id=datos.ciudad_destino_id,
+            en_destino=datos.en_destino,
         )
     )
     en_curso_asignado = False

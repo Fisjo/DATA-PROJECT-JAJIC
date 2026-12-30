@@ -27,7 +27,7 @@ export function Ayuda() {
   return (
     <>
       <Cabecera className="flex flex-col gap-3 px-6 pt-[34px] pb-[26px]">
-        <h1 className="m-0 font-titulo text-[28px] leading-[1.1] font-normal">¿Necesitas ayuda?</h1>
+        <h1 className="m-0 font-titulo text-[28px] leading-[1.1] font-bold">¿Necesitas ayuda?</h1>
         <p className="m-0 max-w-[290px] text-[15px] leading-[22px] font-medium">
           Avisamos al equipo de Profes Nómadas y te escriben lo antes posible.
         </p>
@@ -75,7 +75,7 @@ export function AyudaEnviada() {
         <span className="flex size-[52px] items-center justify-center rounded-2xl bg-white text-salvia">
           <IconoCheck size={26} />
         </span>
-        <h1 className="m-0 font-titulo text-[28px] leading-[1.1] font-normal">¡Aviso enviado!</h1>
+        <h1 className="m-0 font-titulo text-[28px] leading-[1.1] font-bold">¡Aviso enviado!</h1>
         <p className="m-0 max-w-[290px] text-[15px] leading-[22px] font-medium">
           El equipo de Profes Nómadas ya sabe que necesitas ayuda y te responderá lo antes posible.
         </p>

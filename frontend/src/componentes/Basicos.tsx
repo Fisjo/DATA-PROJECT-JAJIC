@@ -3,17 +3,38 @@ import { Link } from 'react-router-dom'
 import type { EstadoPaso, Paso } from '../api/tipos'
 import { IconoCheck, IconoFlecha } from './Iconos'
 
-/** Cabecera coral con degradado y esquinas inferiores redondeadas. */
+/** Borde inferior en ola de las cabeceras, como los separadores a pincel de la web. */
+export function Ola() {
+  return (
+    <svg
+      viewBox="0 0 1200 40"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="absolute inset-x-0 -bottom-px h-7 w-full text-crema"
+    >
+      <path d="M0 26C180 6 340 6 560 20S980 40 1200 14V40H0Z" fill="currentColor" />
+      <path d="M0 21C200 2 360 4 580 16S1000 34 1200 9" fill="none" stroke="currentColor" strokeWidth="1.2" opacity=".8" />
+    </svg>
+  )
+}
+
+/** Cabecera coral con degradado, nubes de la marca y borde inferior en ola. */
 export function Cabecera({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <header className={`cabecera-degradado rounded-b-[28px] text-white ${className}`}>{children}</header>
+  return (
+    <header className="cabecera-degradado relative overflow-hidden pb-5 text-white">
+      <img src="/marca/nubes.webp" alt="" className="pointer-events-none absolute -top-3 -right-7 w-32 opacity-55" />
+      <div className={`relative ${className}`}>{children}</div>
+      <Ola />
+    </header>
+  )
 }
 
 export function Tarjeta({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-[20px] border border-borde bg-white px-4 py-3.5 ${className}`}>{children}</section>
+  return <section className={`rounded-[20px] border border-borde bg-white px-4 py-3.5 shadow-tarjeta ${className}`}>{children}</section>
 }
 
 export function Titulo2({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <h2 className={`m-0 font-titulo text-[17px] leading-tight font-normal ${className}`}>{children}</h2>
+  return <h2 className={`m-0 font-titulo text-[17px] leading-tight font-bold ${className}`}>{children}</h2>
 }
 
 /** Barra de segmentos: hecho (salvia), en curso (blanco), pendiente (blanco translúcido). */

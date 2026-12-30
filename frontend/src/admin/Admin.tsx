@@ -1,8 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { LayoutAdmin } from './LayoutAdmin'
 import { Alta } from './paginas/Alta'
+import { CrearCurso } from './paginas/CrearCurso'
 import { Cursos } from './paginas/Cursos'
-import { Documentos } from './paginas/Documentos'
 import { EditorRuta } from './paginas/EditorRuta'
 import { FichaProfe } from './paginas/FichaProfe'
 import { LoginAdmin } from './paginas/LoginAdmin'
@@ -20,8 +20,10 @@ export function Admin() {
         <Route path="profes/:id" element={<FichaProfe />} />
         <Route path="alta" element={<Alta />} />
         <Route path="cursos" element={<Cursos />} />
+        <Route path="cursos/nuevo" element={<CrearCurso />} />
         <Route path="cursos/:rutaId" element={<EditorRuta />} />
-        <Route path="documentos" element={<Documentos />} />
+        {/* Los documentos se revisan dentro de Profes. */}
+        <Route path="documentos" element={<Navigate to="/admin/profes?ver=bandeja" replace />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>

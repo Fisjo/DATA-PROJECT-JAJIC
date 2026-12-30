@@ -1,10 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { adminApi } from '../../api/admin'
 import type { ConfigPanel, DatosPaso, PasoCurso, Recurso } from '../../api/tiposAdmin'
 import { Tarjeta, Titulo2 } from '../../componentes/Basicos'
+import { IconoMas } from '../../componentes/Iconos'
+import { ListaOrdenable } from '../componentes/ListaOrdenable'
+import { VistaMovil } from '../componentes/VistaMovil'
 import { Aviso, BotonTexto, CajaError, Campo, Cargando, PaginaAdmin, Vacio } from '../comunes'
-import { claseCampo, textoPrograma, usePeticion } from '../utilidades'
+import { duracionTexto, totalDias } from '../curso'
+import { claseBoton, claseBotonCabecera, claseCampo, nombrePais, textoPrograma, usePeticion } from '../utilidades'
 
 type Avisar = (texto: string, tono?: 'ok' | 'error') => void
 
@@ -26,40 +30,33 @@ function embedVimeo(url: string): string | null {
   }
 }
 
-function FormPaso({
-  inicial,
-  onGuardar,
-  onCancelar,
-  textoBoton,
-}: {
-  inicial: DatosPaso
-  onGuardar: (d: DatosPaso) => Promise<void>
-  onCancelar?: () => void
-  textoBoton: string
-}) {
-  const [d, setD] = useState(inicial)
+function FormPaso({ inicial, onGuardar, textoBoton }: { inicial: DatosPaso; onGuardar: (d: DatosPaso) => Promise<void>; textoBoton: string }) {
+  const [d, setD] = useState<DatosPaso>({
+    nombre: inicial.nombre,
+    descripcion: inicial.descripcion,
+    dias_esperados: inicial.dias_esperados,
+    requiere_documento: inicial.requiere_documento,
+    hito_codigo: inicial.hito_codigo,
+  })
   const [guardando, setGuardando] = useState(false)
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
     setGuardando(true)
-    try {
-      await onGuardar({
-        ...d,
-        nombre: d.nombre.trim(),
-        descripcion: d.descripcion?.trim() || null,
-        hito_codigo: d.hito_codigo?.trim() || null,
-      })
-    } finally {
-      setGuardando(false)
-    }
+    await onGuardar({
+      ...d,
+      nombre: d.nombre.trim(),
+      descripcion: d.descripcion?.trim() || null,
+      hito_codigo: d.hito_codigo?.trim() || null,
+    })
+    setGuardando(false)
   }
   return (
-    <form onSubmit={enviar} className="flex flex-col gap-3">
-      <div className="grid grid-cols-[1fr_140px] gap-3">
-        <Campo etiqueta="Nombre del paso">
+    <form onSubmit={enviar} className="flex flex-col gap-4">
+      <div className="grid grid-cols-[1fr_130px] gap-4">
+        <Campo etiqueta="Nombre de la etapa">
           <input className={claseCampo} value={d.nombre} onChange={(e) => setD({ ...d, nombre: e.target.value })} required maxLength={200} />
         </Campo>
-        <Campo etiqueta="Días esperados">
+        <Campo etiqueta="Días que suele durar">
           <input
             type="number"
             min={0}
@@ -70,38 +67,36 @@ function FormPaso({
           />
         </Campo>
       </div>
-      <Campo etiqueta="Descripción">
+      <Campo etiqueta="Explícaselo a la profe">
         <textarea
-          className={`${claseCampo} h-20 py-2`}
+          className={`${claseCampo} h-24 py-2`}
           value={d.descripcion ?? ''}
           onChange={(e) => setD({ ...d, descripcion: e.target.value })}
           maxLength={4000}
         />
       </Campo>
-      <div className="grid grid-cols-2 items-end gap-3">
-        <Campo etiqueta="Hito del histórico (opcional)" ayuda="Para comparar con el histórico de la empresa, p. ej. primera_oferta.">
+      <label className="flex items-center gap-2.5 text-sm font-semibold">
+        <input
+          type="checkbox"
+          className="size-4 accent-coral"
+          checked={d.requiere_documento}
+          onChange={(e) => setD({ ...d, requiere_documento: e.target.checked })}
+        />
+        Tiene que subir un documento
+      </label>
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-suave">Opciones avanzadas</summary>
+        <Campo
+          etiqueta="Hito del histórico"
+          ayuda="Sirve para comparar con el histórico de la empresa, p. ej. primera_oferta. Si dudas, déjalo como está."
+          className="mt-3 max-w-sm"
+        >
           <input className={claseCampo} value={d.hito_codigo ?? ''} onChange={(e) => setD({ ...d, hito_codigo: e.target.value })} maxLength={60} />
         </Campo>
-        <label className="flex h-10 items-center gap-2 text-sm font-semibold text-tinta">
-          <input
-            type="checkbox"
-            className="size-4 accent-coral"
-            checked={d.requiere_documento}
-            onChange={(e) => setD({ ...d, requiere_documento: e.target.checked })}
-          />
-          Pide un documento a la profe
-        </label>
-      </div>
-      <div className="flex gap-2">
-        <button type="submit" disabled={guardando} className="h-10 rounded-full bg-coral px-4 font-sans text-sm font-bold text-white disabled:opacity-60">
-          {guardando ? 'Guardando…' : textoBoton}
-        </button>
-        {onCancelar && (
-          <button type="button" onClick={onCancelar} className="h-10 rounded-full px-4 font-sans text-sm font-bold text-lila">
-            Cancelar
-          </button>
-        )}
-      </div>
+      </details>
+      <button type="submit" disabled={guardando} className={`self-start ${claseBoton}`}>
+        {guardando ? 'Guardando…' : textoBoton}
+      </button>
     </form>
   )
 }
@@ -132,7 +127,7 @@ function ListaRecursos({ recursos, onCambio, avisar }: { recursos: Recurso[]; on
       avisar((e as Error).message, 'error')
     }
   }
-  if (!recursos.length) return <p className="m-0 text-xs text-suave">Este paso no tiene recursos.</p>
+  if (!recursos.length) return <p className="m-0 text-xs text-suave">Todavía no hay nada. Añade un vídeo, un enlace o un PDF.</p>
   return (
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
       {recursos.map((r) => (
@@ -299,285 +294,271 @@ function NuevoRecurso({ paso, config, onCambio, avisar }: { paso: PasoCurso; con
   )
 }
 
-function TarjetaPaso({
-  paso,
-  indice,
-  totalActivos,
-  config,
-  onMover,
-  onCambio,
-  avisar,
-}: {
-  paso: PasoCurso
-  indice: number
-  totalActivos: number
-  config: ConfigPanel | null
-  onMover: (desde: number, hasta: number) => void
-  onCambio: () => void
-  avisar: Avisar
-}) {
-  const [editando, setEditando] = useState(false)
-  const [abierto, setAbierto] = useState(false)
+/** Etapa elegida: sus datos, sus vídeos y materiales, y archivar o borrar. */
+function DetallePaso({ paso, config, onCambio, avisar }: { paso: PasoCurso; config: ConfigPanel | null; onCambio: () => void; avisar: Avisar }) {
+  const [anadiendo, setAnadiendo] = useState(false)
 
-  const guardar = async (d: DatosPaso) => {
+  const hacer = async (accion: () => Promise<unknown>, mensaje: string) => {
     try {
-      await adminApi.editarPaso(paso.id, d)
-      setEditando(false)
-      avisar('Paso guardado.')
+      await accion()
+      avisar(mensaje)
       onCambio()
     } catch (e) {
       avisar((e as Error).message, 'error')
     }
   }
-  const archivar = async (activo: boolean) => {
+  const archivar = (activo: boolean) => {
     const pregunta = activo
-      ? `¿Recuperar «${paso.nombre}»? Volverá al final de la ruta.`
-      : `¿Archivar «${paso.nombre}»? Deja de verse en la ruta, pero se conserva el progreso de las profes.`
-    if (!window.confirm(pregunta)) return
-    try {
-      await adminApi.editarPaso(paso.id, { activo })
-      avisar(activo ? 'Paso recuperado.' : 'Paso archivado.')
-      onCambio()
-    } catch (e) {
-      avisar((e as Error).message, 'error')
-    }
+      ? `¿Recuperar «${paso.nombre}»? Volverá al final del curso.`
+      : `¿Archivar «${paso.nombre}»? Deja de verse en el curso, pero se conserva el progreso de las profes.`
+    if (window.confirm(pregunta))
+      void hacer(() => adminApi.editarPaso(paso.id, { activo }), activo ? 'Etapa recuperada.' : 'Etapa archivada.')
   }
-  const borrar = async () => {
-    if (!window.confirm(`¿Borrar «${paso.nombre}» y sus recursos? No se puede deshacer.`)) return
-    try {
-      await adminApi.borrarPaso(paso.id)
-      avisar('Paso borrado.')
-      onCambio()
-    } catch (e) {
-      avisar((e as Error).message, 'error')
-    }
+  const borrar = () => {
+    if (window.confirm(`¿Borrar «${paso.nombre}» y sus recursos? No se puede deshacer.`))
+      void hacer(() => adminApi.borrarPaso(paso.id), 'Etapa borrada.')
   }
 
   return (
-    <li className={`rounded-[20px] border border-borde bg-white ${paso.activo ? '' : 'opacity-70'}`}>
-      <div className="flex items-center gap-3 px-4 py-3">
+    <div className="flex animate-aparecer flex-col gap-4">
+      <Tarjeta className="px-6 py-5">
         {paso.activo ? (
-          <span className="flex flex-col">
-            <button
-              type="button"
-              aria-label={`Subir «${paso.nombre}»`}
-              disabled={indice === 0}
-              onClick={() => onMover(indice, indice - 1)}
-              className="rounded-md px-1.5 text-lg leading-none text-lila hover:bg-fondo-gris disabled:opacity-25"
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              aria-label={`Bajar «${paso.nombre}»`}
-              disabled={indice === totalActivos - 1}
-              onClick={() => onMover(indice, indice + 1)}
-              className="rounded-md px-1.5 text-lg leading-none text-lila hover:bg-fondo-gris disabled:opacity-25"
-            >
-              ↓
-            </button>
-          </span>
+          <FormPaso
+            inicial={paso}
+            onGuardar={(d) => hacer(() => adminApi.editarPaso(paso.id, d), 'Etapa guardada.')}
+            textoBoton="Guardar cambios"
+          />
         ) : (
-          <span className="w-[30px]" />
+          <>
+            <Titulo2>{paso.nombre}</Titulo2>
+            <p className="m-0 mt-1 text-sm text-suave">Etapa archivada: las profes nuevas no la ven.</p>
+          </>
         )}
-        <span className="flex size-8 flex-none items-center justify-center rounded-lg bg-sobre font-titulo text-sm text-tinta">
-          {paso.activo ? paso.orden : '–'}
-        </span>
-        <button
-          type="button"
-          onClick={() => setAbierto((a) => !a)}
-          aria-expanded={abierto}
-          className="flex min-w-0 flex-1 flex-col text-left font-sans"
-        >
-          <span className="font-bold text-tinta">
-            {paso.nombre}
-            {!paso.activo && <span className="ml-2 rounded-lg bg-fondo-gris px-2 py-0.5 text-xs text-suave">Archivado</span>}
-          </span>
-          <span className="text-xs text-suave">
-            {paso.dias_esperados !== null ? `${paso.dias_esperados} días esperados` : 'Sin días esperados'}
-            {paso.requiere_documento && ' · pide documento'}
-            {paso.hito_codigo && ` · hito ${paso.hito_codigo}`}
-            {` · ${paso.recursos.length} recursos · ${paso.con_progreso} profes con progreso`}
-          </span>
-        </button>
-        <span className="flex flex-none items-center">
-          {paso.activo && (
-            <BotonTexto onClick={() => (setEditando(true), setAbierto(true))} etiqueta={`Editar «${paso.nombre}»`}>
-              Editar
-            </BotonTexto>
+      </Tarjeta>
+      <Tarjeta className="flex flex-col gap-3 px-6 py-5">
+        <div className="flex items-center justify-between">
+          <Titulo2>Vídeos y materiales</Titulo2>
+          {paso.activo && !anadiendo && (
+            <button type="button" onClick={() => setAnadiendo(true)} className="inline-flex items-center gap-1.5 text-sm font-bold text-coral">
+              <IconoMas size={14} /> Añadir
+            </button>
           )}
-          {paso.activo ? (
-            <BotonTexto onClick={() => archivar(false)} etiqueta={`Archivar «${paso.nombre}»`}>
-              Archivar
-            </BotonTexto>
-          ) : (
-            <BotonTexto onClick={() => archivar(true)} etiqueta={`Recuperar «${paso.nombre}»`}>
-              Recuperar
-            </BotonTexto>
-          )}
-          {paso.con_progreso === 0 && (
-            <BotonTexto onClick={borrar} peligro etiqueta={`Borrar «${paso.nombre}»`}>
-              Borrar
-            </BotonTexto>
-          )}
-        </span>
-      </div>
-      {abierto && (
-        <div className="flex flex-col gap-4 border-t border-linea px-4 py-4">
-          {editando ? (
-            <FormPaso inicial={paso} onGuardar={guardar} onCancelar={() => setEditando(false)} textoBoton="Guardar paso" />
-          ) : (
-            paso.descripcion && <p className="m-0 text-sm text-texto">{paso.descripcion}</p>
-          )}
-          <div className="flex flex-col gap-2">
-            <h3 className="m-0 text-sm font-bold text-tinta">Recursos</h3>
-            <ListaRecursos recursos={paso.recursos} onCambio={onCambio} avisar={avisar} />
-          </div>
-          {paso.activo && <NuevoRecurso paso={paso} config={config} onCambio={onCambio} avisar={avisar} />}
         </div>
-      )}
-    </li>
+        <ListaRecursos recursos={paso.recursos} onCambio={onCambio} avisar={avisar} />
+        {anadiendo && (
+          <NuevoRecurso
+            paso={paso}
+            config={config}
+            onCambio={() => {
+              setAnadiendo(false)
+              onCambio()
+            }}
+            avisar={avisar}
+          />
+        )}
+      </Tarjeta>
+      <div className="flex items-center gap-2 px-2 text-sm text-suave">
+        <span className="flex-1">
+          {paso.con_progreso === 0 ? 'Ninguna profe ha pasado por esta etapa.' : `${paso.con_progreso} profes han pasado o están en esta etapa.`}
+        </span>
+        <BotonTexto onClick={() => archivar(!paso.activo)}>{paso.activo ? 'Archivar' : 'Recuperar'}</BotonTexto>
+        {paso.con_progreso === 0 && (
+          <BotonTexto onClick={borrar} peligro>
+            Borrar
+          </BotonTexto>
+        )}
+      </div>
+    </div>
   )
 }
 
-/** /admin/cursos/:rutaId: pasos de una ruta (ordenables) y sus recursos. */
+function FilaPaso({ paso, activa, onClick }: { paso: PasoCurso; activa: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={activa}
+      onClick={onClick}
+      className={`flex w-full items-center gap-3 rounded-2xl border bg-white px-2.5 py-2.5 text-left font-sans transition outline-none focus-visible:ring-2 focus-visible:ring-coral ${
+        activa ? 'border-coral shadow-alta' : 'border-borde hover:border-tinta'
+      }`}
+    >
+      <span
+        className={`flex size-8 flex-none items-center justify-center rounded-full font-titulo text-sm font-bold tabular-nums ${activa ? 'bg-coral text-white' : 'bg-mostaza-claro'}`}
+      >
+        {paso.activo ? paso.orden : '–'}
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-sm font-bold">{paso.nombre}</span>
+        <span className="truncate text-xs text-suave">
+          {[
+            paso.dias_esperados !== null && `${paso.dias_esperados} días`,
+            `${paso.recursos.length} recursos`,
+            paso.requiere_documento && 'documento',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+/** /admin/cursos/:rutaId: las etapas a la izquierda y la elegida a la derecha. */
 export function EditorRuta() {
   const rutaId = Number(useParams().rutaId)
+  const [params] = useSearchParams()
   const ruta = usePeticion(() => adminApi.ruta(rutaId), [rutaId])
   const pasos = usePeticion(() => adminApi.pasos(rutaId), [rutaId])
   const config = usePeticion(() => adminApi.config(), [])
-  const [aviso, setAviso] = useState<{ texto: string; tono: 'ok' | 'error' } | null>(null)
-  const [creando, setCreando] = useState(false)
+  const [aviso, setAviso] = useState<{ texto: string; tono: 'ok' | 'error' } | null>(
+    params.get('creado') ? { texto: 'Curso creado. Ahora añade los vídeos y materiales de cada etapa.', tono: 'ok' } : null,
+  )
+  const [elegido, setElegido] = useState<number | null>(null)
+  const [nuevo, setNuevo] = useState('')
+  const [nombre, setNombre] = useState<string | null>(null)
   const avisar: Avisar = (texto, tono = 'ok') => setAviso({ texto, tono })
 
-  const activos = (pasos.datos ?? []).filter((p) => p.activo)
+  const activos = (pasos.datos ?? []).filter((p) => p.activo).map((p) => ({ ...p, clave: p.id }))
   const archivados = (pasos.datos ?? []).filter((p) => !p.activo)
-
-  const mover = async (desde: number, hasta: number) => {
-    const ids = activos.map((p) => p.id)
-    const [movido] = ids.splice(desde, 1)
-    ids.splice(hasta, 0, movido)
-    try {
-      pasos.setDatos(await adminApi.reordenar(rutaId, ids))
-      setAviso({ texto: 'Orden guardado.', tono: 'ok' })
-    } catch (e) {
-      avisar((e as Error).message, 'error')
-    }
-  }
-
-  const crear = async (d: DatosPaso) => {
-    try {
-      await adminApi.crearPaso(rutaId, d)
-      setCreando(false)
-      avisar('Paso creado al final de la ruta.')
-      pasos.recargar()
-      ruta.recargar()
-    } catch (e) {
-      avisar((e as Error).message, 'error')
-    }
-  }
-
-  const cambiarActiva = async () => {
-    if (!ruta.datos) return
-    try {
-      await adminApi.editarRuta(rutaId, { activa: !ruta.datos.activa })
-      ruta.recargar()
-    } catch (e) {
-      avisar((e as Error).message, 'error')
-    }
-  }
+  const actual = pasos.datos?.find((p) => p.id === elegido) ?? activos[0] ?? null
 
   const recargar = () => {
     pasos.recargar()
     ruta.recargar()
   }
+  const hacer = async (accion: () => Promise<void>) => {
+    try {
+      await accion()
+    } catch (e) {
+      avisar((e as Error).message, 'error')
+    }
+  }
+  const ordenar = (nuevos: typeof activos) =>
+    hacer(async () => {
+      pasos.setDatos(await adminApi.reordenar(rutaId, nuevos.map((p) => p.id)))
+      avisar('Orden guardado.')
+    })
+  const crear = (e: FormEvent) => {
+    e.preventDefault()
+    if (!nuevo.trim()) return
+    void hacer(async () => {
+      const p = await adminApi.crearPaso(rutaId, {
+        nombre: nuevo.trim(),
+        descripcion: null,
+        dias_esperados: null,
+        requiere_documento: false,
+        hito_codigo: null,
+      })
+      setNuevo('')
+      setElegido(p.id)
+      avisar('Etapa añadida al final. Completa sus datos.')
+      recargar()
+    })
+  }
+  const cambiarNombre = (e: FormEvent) => {
+    e.preventDefault()
+    if (!nombre?.trim()) return
+    void hacer(async () => {
+      await adminApi.editarRuta(rutaId, { nombre: nombre.trim() })
+      setNombre(null)
+      ruta.recargar()
+    })
+  }
+  const cambiarActiva = () =>
+    hacer(async () => {
+      if (!ruta.datos) return
+      await adminApi.editarRuta(rutaId, { activa: !ruta.datos.activa })
+      ruta.recargar()
+    })
+
+  const dias = totalDias(activos.map((p) => p.dias_esperados))
 
   return (
     <PaginaAdmin
-      titulo={ruta.datos ? `${ruta.datos.nombre} · ${ruta.datos.pais}` : 'Ruta'}
+      volver={{ to: '/admin/cursos', texto: 'Cursos' }}
+      titulo={
+        nombre !== null ? (
+          <form onSubmit={cambiarNombre} className="flex items-center gap-2">
+            <input aria-label="Nombre del curso" autoFocus className={`${claseCampo} w-80!`} value={nombre} maxLength={200} onChange={(e) => setNombre(e.target.value)} />
+            <button type="submit" className={claseBoton}>
+              Guardar
+            </button>
+            <button type="button" onClick={() => setNombre(null)} className="font-sans text-sm font-bold">
+              Cancelar
+            </button>
+          </form>
+        ) : (
+          (ruta.datos?.nombre ?? 'Curso')
+        )
+      }
       subtitulo={
         ruta.datos &&
-        `${textoPrograma(ruta.datos.programa)} · ${ruta.datos.total_pasos} pasos activos · ${ruta.datos.profes} profes en esta ruta`
+        `${textoPrograma(ruta.datos.programa)} en ${nombrePais(ruta.datos.pais)}. ${activos.length} etapas${dias ? `, ${duracionTexto(dias)}` : ''}. ${ruta.datos.profes} profes.`
       }
       acciones={
-        <>
-          {ruta.datos && (
-            <button
-              type="button"
-              onClick={cambiarActiva}
-              className="inline-flex h-10 items-center rounded-full bg-white/20 px-4 font-sans text-sm font-bold text-white"
-            >
-              {ruta.datos.activa ? 'Desactivar ruta' : 'Activar ruta'}
+        ruta.datos && (
+          <>
+            {nombre === null && (
+              <button type="button" onClick={() => setNombre(ruta.datos!.nombre)} className={claseBotonCabecera}>
+                Cambiar nombre
+              </button>
+            )}
+            <button type="button" onClick={cambiarActiva} className={claseBotonCabecera}>
+              {ruta.datos.activa ? 'Pausar altas' : 'Reanudar altas'}
             </button>
-          )}
-          <Link to="/admin/cursos" className="text-sm font-bold text-white">
-            ← Volver a cursos
-          </Link>
-        </>
+          </>
+        )
       }
     >
-      {ruta.datos && !ruta.datos.activa && (
-        <Aviso tono="error">Ruta inactiva: no se puede asignar a profes nuevas.</Aviso>
-      )}
+      {ruta.datos && !ruta.datos.activa && <Aviso tono="error">Curso pausado: no se puede asignar a profes nuevas.</Aviso>}
       {aviso && <Aviso tono={aviso.tono}>{aviso.texto}</Aviso>}
       {(ruta.error || pasos.error) && <CajaError mensaje={(ruta.error || pasos.error)!} reintentar={recargar} />}
       {pasos.cargando && !pasos.datos && <Cargando />}
 
       {pasos.datos && (
-        <>
-          <div className="flex items-center justify-between">
-            <Titulo2>Pasos</Titulo2>
-            {!creando && (
-              <button type="button" onClick={() => setCreando(true)} className="h-10 rounded-full bg-coral px-4 font-sans text-sm font-bold text-white">
-                Nuevo paso
+        <div className="relative grid grid-cols-[360px_minmax(0,1fr)] items-start gap-6 2xl:grid-cols-[360px_minmax(0,1fr)_280px]">
+          <div className="flex flex-col gap-2">
+            <ListaOrdenable elementos={activos} onOrdenar={ordenar}>
+              {(p) => <FilaPaso paso={p} activa={actual?.id === p.id} onClick={() => setElegido(p.id)} />}
+            </ListaOrdenable>
+            <form onSubmit={crear} className="flex gap-2 pl-12">
+              <input
+                aria-label="Nueva etapa"
+                placeholder="Añadir una etapa"
+                className={`${claseCampo} h-11! border-dashed`}
+                value={nuevo}
+                maxLength={200}
+                onChange={(e) => setNuevo(e.target.value)}
+              />
+              <button
+                type="submit"
+                aria-label="Añadir etapa"
+                disabled={!nuevo.trim()}
+                className="flex size-11 flex-none items-center justify-center rounded-full bg-mostaza-claro text-tinta hover:bg-mostaza disabled:opacity-50"
+              >
+                <IconoMas />
               </button>
+            </form>
+            {archivados.length > 0 && (
+              <details className="mt-3 pl-12">
+                <summary className="cursor-pointer text-sm font-bold text-suave">Archivadas ({archivados.length})</summary>
+                <div className="mt-2 flex flex-col gap-2 opacity-70">
+                  {archivados.map((p) => (
+                    <FilaPaso key={p.id} paso={p} activa={actual?.id === p.id} onClick={() => setElegido(p.id)} />
+                  ))}
+                </div>
+              </details>
             )}
           </div>
-          {creando && (
-            <Tarjeta className="px-5 py-5">
-              <FormPaso
-                inicial={{ nombre: '', descripcion: null, dias_esperados: null, requiere_documento: false, hito_codigo: null }}
-                onGuardar={crear}
-                onCancelar={() => setCreando(false)}
-                textoBoton="Crear paso"
-              />
-            </Tarjeta>
+          {actual ? (
+            <DetallePaso key={actual.id} paso={actual} config={config.datos} onCambio={recargar} avisar={avisar} />
+          ) : (
+            <Vacio>Este curso no tiene etapas. Escribe la primera a la izquierda.</Vacio>
           )}
-          {activos.length === 0 && !creando && <Vacio>Esta ruta no tiene pasos. Crea el primero.</Vacio>}
-          <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Pasos de la ruta">
-            {activos.map((p, i) => (
-              <TarjetaPaso
-                key={p.id}
-                paso={p}
-                indice={i}
-                totalActivos={activos.length}
-                config={config.datos}
-                onMover={mover}
-                onCambio={recargar}
-                avisar={avisar}
-              />
-            ))}
-          </ol>
-          {archivados.length > 0 && (
-            <>
-              <h2 className="m-0 mt-4 text-sm font-bold text-suave">Pasos archivados</h2>
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                {archivados.map((p, i) => (
-                  <TarjetaPaso
-                    key={p.id}
-                    paso={p}
-                    indice={i}
-                    totalActivos={archivados.length}
-                    config={config.datos}
-                    onMover={() => undefined}
-                    onCambio={recargar}
-                    avisar={avisar}
-                  />
-                ))}
-              </ul>
-            </>
-          )}
-        </>
+          <div className="sticky top-6 max-2xl:hidden">
+            <VistaMovil titulo={ruta.datos?.nombre ?? ''} pais={nombrePais(ruta.datos?.pais ?? 'IE')} pasos={activos} />
+          </div>
+        </div>
       )}
     </PaginaAdmin>
   )

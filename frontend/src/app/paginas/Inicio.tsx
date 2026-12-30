@@ -16,7 +16,7 @@ export function Inicio() {
         <p className="m-0 mb-1.5 text-[13px] font-semibold">
           Hola, {tracker.nombre_visible} · {tracker.programa_texto}
         </p>
-        <h1 className="m-0 max-w-[290px] font-titulo text-[25px] leading-[1.12] font-normal">
+        <h1 className="m-0 max-w-[290px] font-titulo text-[25px] leading-[1.12] font-bold">
           {pasoActual ? `Paso ${pasoActual.orden} de ${total} · ${pasoActual.nombre}` : '¡Has completado tu camino!'}
         </h1>
         <BarraProgreso pasos={tracker.pasos} />

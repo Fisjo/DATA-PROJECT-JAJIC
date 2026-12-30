@@ -78,6 +78,16 @@ CREATE TABLE IF NOT EXISTS profe (
 CREATE INDEX IF NOT EXISTS profe_ruta_idx ON profe (ruta_id);
 CREATE INDEX IF NOT EXISTS profe_estado_idx ON profe (estado);
 
+-- Catálogo de ciudades (origen y destino). Con coordenadas para pintarlas en el mapa del panel.
+CREATE TABLE IF NOT EXISTS ciudad (
+    id      integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre  text NOT NULL,
+    pais    text NOT NULL,                            -- código ISO, igual que ruta.pais
+    lat     double precision NOT NULL CHECK (lat BETWEEN -90 AND 90),
+    lon     double precision NOT NULL CHECK (lon BETWEEN -180 AND 180),
+    UNIQUE (nombre, pais)
+);
+
 CREATE TABLE IF NOT EXISTS profe_datos_personales (
     profe_id            uuid PRIMARY KEY REFERENCES profe(id) ON DELETE CASCADE,
     nombre              text NOT NULL,
@@ -86,6 +96,11 @@ CREATE TABLE IF NOT EXISTS profe_datos_personales (
     formulario_inicial  jsonb NOT NULL DEFAULT '{}'::jsonb,
     notas_llamada       text
 );
+-- Dónde está la profe: dato personal, por eso va aquí y no en `profe`. Está en `ciudad_destino_id` si
+-- `en_destino`; si no, en `ciudad_origen_id`. Va como ALTER para que también se aplique a una tabla que ya exista.
+ALTER TABLE profe_datos_personales ADD COLUMN IF NOT EXISTS ciudad_origen_id  integer REFERENCES ciudad(id);
+ALTER TABLE profe_datos_personales ADD COLUMN IF NOT EXISTS ciudad_destino_id integer REFERENCES ciudad(id);
+ALTER TABLE profe_datos_personales ADD COLUMN IF NOT EXISTS en_destino        boolean NOT NULL DEFAULT false;
 -- Email único sin distinguir mayúsculas (Ana@x.com = ana@x.com).
 CREATE UNIQUE INDEX IF NOT EXISTS profe_datos_personales_email_uk ON profe_datos_personales (lower(email));
 

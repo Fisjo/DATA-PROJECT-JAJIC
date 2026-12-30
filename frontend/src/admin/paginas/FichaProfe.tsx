@@ -1,18 +1,22 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { adminApi } from '../../api/admin'
 import type { CanalInteraccion, ConfigPanel, Documento, EstadoProfe, FichaProfe as Ficha } from '../../api/tiposAdmin'
-import { BotonSecundario, CasillaEstado, Tarjeta, Titulo2 } from '../../componentes/Basicos'
+import { CasillaEstado, Tarjeta, Titulo2 } from '../../componentes/Basicos'
 import { ChipSemaforo } from '../../componentes/ChipSemaforo'
+import { IconoAyuda, IconoMapa } from '../../componentes/Iconos'
+import { CamposPerfil, SelectorCiudades } from '../componentes/Perfil'
+import { EstadoDocumento, RevisionDocumento } from '../componentes/RevisionDocumento'
 import { Aviso, CajaError, Campo, Cargando, EtiquetaEstado, PaginaAdmin, Vacio } from '../comunes'
-import { TEXTO_ESTADO_PROFE, abrirDocumento, claseCampo, dias, fecha, fechaHora, textoPrograma, usePeticion } from '../utilidades'
+import { agruparAccesos } from '../historial'
+import { TEXTO_ESTADO_PROFE, abrirDocumento, claseBoton, claseBoton2, claseCampo, dias, diasDesde, fecha, fechaHora, nombrePais, textoPrograma, usePeticion } from '../utilidades'
 
-type Pestana = 'progreso' | 'documentos' | 'historial' | 'datos'
+type Pestana = 'progreso' | 'documentos' | 'historial' | 'perfil'
 const PESTANAS: { id: Pestana; texto: string }[] = [
-  { id: 'progreso', texto: 'Progreso' },
+  { id: 'progreso', texto: 'Su viaje' },
   { id: 'documentos', texto: 'Documentos' },
   { id: 'historial', texto: 'Historial' },
-  { id: 'datos', texto: 'Datos personales' },
+  { id: 'perfil', texto: 'Perfil' },
 ]
 
 const COMPLETADO_POR = { profe: 'la profe', admin: 'el equipo', documento: 'documento validado' }
@@ -54,7 +58,7 @@ function Progreso({ ficha, onHecho }: { ficha: Ficha; onHecho: (pasoId: number, 
                   <button
                     type="button"
                     onClick={() => onHecho(p.paso_id, p.nombre)}
-                    className="mt-1 rounded-lg px-2 py-1 text-sm font-bold text-lila hover:bg-fondo-gris"
+                    className="mt-1 rounded-lg px-2 py-1 text-sm font-bold text-coral hover:bg-coral-claro"
                   >
                     Marcar como hecho
                   </button>
@@ -68,71 +72,59 @@ function Progreso({ ficha, onHecho }: { ficha: Ficha; onHecho: (pasoId: number, 
   )
 }
 
-const ESTADO_DOC = {
-  subido: { texto: 'En revisión', clase: 'bg-ambar-claro text-ambar-oscuro' },
-  validado: { texto: 'Validado', clase: 'bg-salvia-claro text-salvia-oscuro' },
-  rechazado: { texto: 'Rechazado', clase: 'bg-coral-claro text-coral-oscuro' },
-}
-
-export function EstadoDocumento({ estado }: { estado: Documento['estado'] }) {
-  return <span className={`rounded-xl px-2.5 py-1 text-xs font-bold ${ESTADO_DOC[estado].clase}`}>{ESTADO_DOC[estado].texto}</span>
-}
-
-function Documentos({ documentos }: { documentos: Documento[] }) {
+/** Los que esperan revisión, abiertos y listos para validar; el resto, en una lista corta. */
+function Documentos({ documentos, onHecho }: { documentos: Documento[]; onHecho: (mensaje: string) => void }) {
   if (!documentos.length) return <Vacio>Esta profe todavía no ha subido documentos.</Vacio>
+  const pendientes = documentos.filter((d) => d.estado === 'subido')
+  const revisados = documentos.filter((d) => d.estado !== 'subido')
   return (
-    <Tarjeta className="px-0 py-0">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b border-borde text-left text-xs text-suave">
-            <th scope="col" className="px-5 py-3 font-semibold">Documento</th>
-            <th scope="col" className="px-3 py-3 font-semibold">Paso</th>
-            <th scope="col" className="px-3 py-3 font-semibold">Subido</th>
-            <th scope="col" className="px-3 py-3 font-semibold">Estado</th>
-            <th scope="col" className="px-5 py-3"><span className="sr-only">Acciones</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {documentos.map((d) => (
-            <tr key={d.id} className="border-b border-linea last:border-0">
-              <td className="px-5 py-3">
-                <span className="block font-bold text-tinta">{d.tipo_descripcion ?? d.tipo}</span>
-                <span className="text-xs text-suave">{d.nombre_fichero}</span>
-              </td>
-              <td className="px-3 py-3 text-texto">{d.paso_nombre ?? '—'}</td>
-              <td className="px-3 py-3 text-texto">{fecha(d.subido_en)}</td>
-              <td className="px-3 py-3">
+    <div className="flex flex-col gap-4">
+      {pendientes.map((d) => (
+        <RevisionDocumento key={d.id} doc={d} onHecho={onHecho} />
+      ))}
+      {revisados.length > 0 && (
+        <Tarjeta className="px-5 py-4">
+          <Titulo2>Ya revisados</Titulo2>
+          <ul className="m-0 mt-2 list-none p-0">
+            {revisados.map((d) => (
+              <li key={d.id} className="flex items-center gap-4 border-t border-linea py-3 first:border-0">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-sm font-bold">{d.tipo_descripcion ?? d.tipo}</span>
+                  <span className="truncate text-xs text-suave">
+                    {d.paso_nombre && `${d.paso_nombre} · `}subido {fecha(d.subido_en)}
+                    {d.motivo_rechazo && ` · ${d.motivo_rechazo}`}
+                  </span>
+                </span>
                 <EstadoDocumento estado={d.estado} />
-                {d.motivo_rechazo && <span className="mt-1 block text-xs text-suave">{d.motivo_rechazo}</span>}
-              </td>
-              <td className="px-5 py-3 text-right">
-                <button type="button" onClick={() => abrirDocumento(d.id)} className="font-bold text-lila">
-                  Descargar
+                <button type="button" onClick={() => abrirDocumento(d.id)} className="text-sm font-bold text-coral">
+                  Abrir
                 </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Tarjeta>
+              </li>
+            ))}
+          </ul>
+        </Tarjeta>
+      )}
+    </div>
   )
 }
 
 function Historial({ ficha }: { ficha: Ficha }) {
   if (!ficha.historial.length) return <Vacio>Sin actividad registrada.</Vacio>
+  const grupos = agruparAccesos(ficha.historial)
   return (
     <Tarjeta className="px-5 py-4">
       <ol className="m-0 list-none p-0">
-        {ficha.historial.map((h, i) => (
+        {grupos.map(({ h, veces }, i) => (
           <li key={i} className="relative flex gap-4 pb-4 pl-5 last:pb-0">
             <span
               aria-hidden="true"
               className={`absolute top-1.5 left-0 size-2.5 rounded-full ${h.clase === 'interaccion' ? 'bg-lila' : 'bg-salvia'}`}
             />
-            {i < ficha.historial.length - 1 && <span aria-hidden="true" className="absolute top-4 bottom-0 left-[4px] w-0.5 bg-linea" />}
+            {i < grupos.length - 1 && <span aria-hidden="true" className="absolute top-4 bottom-0 left-[4px] w-0.5 bg-linea" />}
             <div className="flex flex-col">
-              <span className="text-sm text-tinta">{h.texto}</span>
+              <span className="text-sm text-tinta">{veces > 1 ? `Entró en la app ${veces} veces` : h.texto}</span>
               <span className="text-xs text-suave">
+                {veces > 1 && 'La última, '}
                 {fechaHora(h.ts)}
                 {h.clase === 'interaccion' && h.autor && ` · ${h.autor}`}
               </span>
@@ -144,30 +136,25 @@ function Historial({ ficha }: { ficha: Ficha }) {
   )
 }
 
-function DatosPersonales({ ficha, onGuardado }: { ficha: Ficha; onGuardado: () => void }) {
+/** Datos de contacto, ciudades y perfil: las mismas preguntas que en el alta. */
+function Perfil({ ficha, config, onGuardado }: { ficha: Ficha; config: ConfigPanel; onGuardado: () => void }) {
   const d = ficha.datos_personales
-  const [nombre, setNombre] = useState(d.nombre)
-  const [email, setEmail] = useState(d.email)
-  const [telefono, setTelefono] = useState(d.telefono ?? '')
-  const [notas, setNotas] = useState(d.notas_llamada ?? '')
-  const [formulario, setFormulario] = useState<[string, string][]>(
-    Object.entries(d.formulario_inicial).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]),
-  )
+  const ciudades = usePeticion(() => adminApi.ciudades(), [])
+  const [datos, setDatos] = useState(d)
   const [estado, setEstado] = useState<{ texto: string; tono: 'ok' | 'error' } | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const cambiar = (c: Partial<typeof d>) => setDatos((x) => ({ ...x, ...c }))
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault()
     setGuardando(true)
     try {
       await adminApi.editarProfe(ficha.id, {
-        nombre,
-        email,
-        telefono: telefono || null,
-        notas_llamada: notas || null,
-        formulario_inicial: Object.fromEntries(formulario.filter(([k]) => k.trim()).map(([k, v]) => [k.trim(), v])),
+        ...datos,
+        telefono: datos.telefono || null,
+        notas_llamada: datos.notas_llamada || null,
       })
-      setEstado({ texto: 'Datos guardados.', tono: 'ok' })
+      setEstado({ texto: 'Perfil guardado.', tono: 'ok' })
       onGuardado()
     } catch (err) {
       setEstado({ texto: (err as Error).message, tono: 'error' })
@@ -177,78 +164,56 @@ function DatosPersonales({ ficha, onGuardado }: { ficha: Ficha; onGuardado: () =
   }
 
   return (
-    <Tarjeta className="px-6 py-5">
-      <form onSubmit={guardar} className="flex flex-col gap-4">
-        <p className="m-0 text-xs text-suave">
-          Datos personales: solo se ven en este panel y nunca salen en informes, exportaciones ni registros.
-        </p>
+    <form onSubmit={guardar} className="flex flex-col gap-4">
+      <Tarjeta className="flex flex-col gap-4 px-6 py-5">
+        <Titulo2>Contacto</Titulo2>
         <div className="grid grid-cols-3 gap-4">
           <Campo etiqueta="Nombre">
-            <input className={claseCampo} value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+            <input className={claseCampo} value={datos.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} required />
           </Campo>
           <Campo etiqueta="Email">
-            <input type="email" className={claseCampo} value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input type="email" className={claseCampo} value={datos.email} onChange={(e) => cambiar({ email: e.target.value })} required />
           </Campo>
           <Campo etiqueta="Teléfono">
-            <input type="tel" className={claseCampo} value={telefono} onChange={(e) => setTelefono(e.target.value)} />
+            <input type="tel" className={claseCampo} value={datos.telefono ?? ''} onChange={(e) => cambiar({ telefono: e.target.value })} />
           </Campo>
         </div>
-        <EditorClaveValor filas={formulario} onChange={setFormulario} />
+        <SelectorCiudades
+          ciudades={ciudades.datos ?? []}
+          pais={ficha.pais}
+          origen={datos.ciudad_origen_id}
+          destino={datos.ciudad_destino_id}
+          enDestino={datos.en_destino}
+          onChange={cambiar}
+        />
+      </Tarjeta>
+      <Tarjeta className="px-6 py-5">
+        <CamposPerfil
+          campos={config.campos_perfil}
+          papeles={config.papeles}
+          programa={ficha.programa}
+          valores={datos.formulario_inicial}
+          onChange={(formulario_inicial) => cambiar({ formulario_inicial })}
+        />
+      </Tarjeta>
+      <Tarjeta className="flex flex-col gap-4 px-6 py-5">
         <Campo etiqueta="Notas de la llamada">
           <textarea
             className={`${claseCampo} h-28 py-2`}
-            value={notas}
-            onChange={(e) => setNotas(e.target.value)}
+            value={datos.notas_llamada ?? ''}
+            onChange={(e) => cambiar({ notas_llamada: e.target.value })}
             maxLength={4000}
           />
         </Campo>
+        <p className="m-0 text-xs text-suave">
+          Todo esto son datos personales: solo se ven en este panel y nunca salen en informes, exportaciones ni registros.
+        </p>
         {estado && <Aviso tono={estado.tono}>{estado.texto}</Aviso>}
-        <div>
-          <button
-            type="submit"
-            disabled={guardando}
-            className="h-11 rounded-full bg-coral px-5 font-sans text-sm font-bold text-white disabled:opacity-60"
-          >
-            {guardando ? 'Guardando…' : 'Guardar cambios'}
-          </button>
-        </div>
-      </form>
-    </Tarjeta>
-  )
-}
-
-/** Formulario inicial: pares clave/valor libres (jsonb). */
-export function EditorClaveValor({
-  filas,
-  onChange,
-}: {
-  filas: [string, string][]
-  onChange: (filas: [string, string][]) => void
-}) {
-  const cambiar = (i: number, pos: 0 | 1, valor: string) =>
-    onChange(filas.map((f, j) => (j === i ? ((pos === 0 ? [valor, f[1]] : [f[0], valor]) as [string, string]) : f)))
-  return (
-    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-      <legend className="mb-1.5 p-0 text-sm font-semibold text-tinta">Formulario inicial</legend>
-      {filas.length === 0 && <p className="m-0 text-xs text-suave">Sin respuestas. Añade las que haya dado en el formulario.</p>}
-      {filas.map(([k, v], i) => (
-        <div key={i} className="grid grid-cols-[1fr_2fr_auto] gap-2">
-          <input aria-label={`Campo ${i + 1}`} placeholder="Campo (p. ej. nivel_ingles)" className={claseCampo} value={k} onChange={(e) => cambiar(i, 0, e.target.value)} />
-          <input aria-label={`Valor ${i + 1}`} placeholder="Respuesta" className={claseCampo} value={v} onChange={(e) => cambiar(i, 1, e.target.value)} />
-          <button
-            type="button"
-            onClick={() => onChange(filas.filter((_, j) => j !== i))}
-            aria-label={`Quitar el campo ${k || i + 1}`}
-            className="rounded-lg px-2 text-sm font-bold text-coral-oscuro hover:bg-fondo-gris"
-          >
-            Quitar
-          </button>
-        </div>
-      ))}
-      <button type="button" onClick={() => onChange([...filas, ['', '']])} className="self-start text-sm font-bold text-lila">
-        + Añadir campo
-      </button>
-    </fieldset>
+        <button type="submit" disabled={guardando} className={`self-start ${claseBoton}`}>
+          {guardando ? 'Guardando…' : 'Guardar cambios'}
+        </button>
+      </Tarjeta>
+    </form>
   )
 }
 
@@ -281,7 +246,7 @@ function RegistrarInteraccion({ ficha, config, onHecho }: { ficha: Ficha; config
       <Titulo2>Registrar interacción</Titulo2>
       <form onSubmit={enviar} className="flex flex-col gap-3">
         <Campo etiqueta="Canal">
-          <select className={claseCampo} value={canal} onChange={(e) => setCanal(e.target.value as CanalInteraccion)}>
+          <select id="canal-interaccion" className={claseCampo} value={canal} onChange={(e) => setCanal(e.target.value as CanalInteraccion)}>
             <option value="whatsapp">WhatsApp</option>
             <option value="llamada">Llamada</option>
             <option value="email">Email</option>
@@ -318,7 +283,9 @@ export function FichaProfe() {
   const { id = '' } = useParams()
   const { datos: ficha, error, cargando, recargar } = usePeticion(() => adminApi.ficha(id), [id])
   const config = usePeticion(() => adminApi.config(), [])
-  const [pestana, setPestana] = useState<Pestana>('progreso')
+  const [params, setParams] = useSearchParams()
+  const pestana = PESTANAS.find((p) => p.id === params.get('ver'))?.id ?? 'progreso'
+  const setPestana = (p: Pestana) => setParams(p === 'progreso' ? {} : { ver: p }, { replace: true })
   const [aviso, setAviso] = useState<{ texto: string; tono: 'ok' | 'error' } | null>(null)
 
   const marcarHecho = async (pasoId: number, nombre: string) => {
@@ -352,25 +319,28 @@ export function FichaProfe() {
   }
 
   const actual = ficha.pasos.find((p) => p.estado === 'en_curso')
+  const porRevisar = ficha.documentos.filter((d) => d.estado === 'subido').length
 
   return (
     <PaginaAdmin
       titulo={
         <span className="flex flex-wrap items-center gap-3">
-          {ficha.codigo}
-          <span className="font-sans text-base font-semibold">{ficha.datos_personales.nombre}</span>
+          {ficha.datos_personales.nombre}
+          <span className="font-sans text-base font-semibold text-texto">{ficha.codigo}</span>
         </span>
       }
       subtitulo={
         <span className="flex flex-wrap items-center gap-2">
-          {textoPrograma(ficha.programa)} · ruta {ficha.ruta} ({ficha.pais}) · alta {fecha(ficha.fecha_alta)}
+          {ficha.ciudad && (
+            <span className="inline-flex items-center gap-1 font-bold text-tinta">
+              <IconoMapa size={16} />
+              {ficha.ciudad}
+            </span>
+          )}
+          {textoPrograma(ficha.programa)} en {nombrePais(ficha.pais)}, con nosotras desde el {fecha(ficha.fecha_alta)}
         </span>
       }
-      acciones={
-        <Link to="/admin/profes" className="text-sm font-bold text-white">
-          ← Volver a la lista
-        </Link>
-      }
+      volver={{ to: '/admin/profes', texto: 'Profes' }}
     >
       <div className="flex flex-wrap items-center gap-3">
         <EtiquetaEstado estado={ficha.estado} />
@@ -386,6 +356,18 @@ export function FichaProfe() {
           {' · '}última interacción hace {dias(ficha.dias_sin_interaccion)}
         </span>
       </div>
+      {ficha.duda_desde && (
+        <div className="flex items-center gap-3 rounded-[20px] bg-rosa-claro px-5 py-4 text-sm text-tinta">
+          <IconoAyuda className="flex-none text-lila" />
+          <span className="flex-1">
+            <strong>Pidió ayuda {diasDesde(ficha.duda_desde) === 0 ? 'hoy' : `hace ${dias(diasDesde(ficha.duda_desde))}`}</strong> y nadie le ha
+            contestado todavía. Cuando hables con ella, regístralo y el aviso desaparece.
+          </span>
+          <button type="button" onClick={() => document.getElementById('canal-interaccion')?.focus()} className={claseBoton2}>
+            Registrar respuesta
+          </button>
+        </div>
+      )}
       {aviso && <Aviso tono={aviso.tono}>{aviso.texto}</Aviso>}
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -405,15 +387,27 @@ export function FichaProfe() {
                 }`}
               >
                 {p.texto}
-                {p.id === 'documentos' && ` (${ficha.documentos.length})`}
+                {p.id === 'documentos' && porRevisar > 0 && (
+                  <span className="ml-2 rounded-full bg-ambar-claro px-2 py-0.5 text-xs text-ambar-oscuro">{porRevisar} por revisar</span>
+                )}
               </button>
             ))}
           </div>
           <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`tab-${pestana}`}>
             {pestana === 'progreso' && <Progreso ficha={ficha} onHecho={marcarHecho} />}
-            {pestana === 'documentos' && <Documentos documentos={ficha.documentos} />}
+            {pestana === 'documentos' && (
+              <Documentos
+                documentos={ficha.documentos}
+                onHecho={(texto) => {
+                  setAviso({ texto, tono: 'ok' })
+                  recargar()
+                }}
+              />
+            )}
             {pestana === 'historial' && <Historial ficha={ficha} />}
-            {pestana === 'datos' && <DatosPersonales key={ficha.id} ficha={ficha} onGuardado={recargar} />}
+            {pestana === 'perfil' && config.datos && (
+              <Perfil key={ficha.id} ficha={ficha} config={config.datos} onGuardado={recargar} />
+            )}
           </div>
         </div>
 
@@ -435,7 +429,6 @@ export function FichaProfe() {
             <p className="m-0 text-xs text-suave">El semáforo solo se calcula para las profes activas.</p>
           </Tarjeta>
           <RegistrarInteraccion ficha={ficha} config={config.datos} onHecho={recargar} />
-          <BotonSecundario to="/admin/documentos">Ir a documentos por revisar</BotonSecundario>
         </aside>
       </div>
     </PaginaAdmin>

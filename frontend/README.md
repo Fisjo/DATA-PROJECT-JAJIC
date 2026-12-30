@@ -43,13 +43,13 @@ Comprobaciones antes de un PR: `npm run lint && npm run build` (frontend) y `ruf
 | Pantalla | Ruta | Qué hace |
 |---|---|---|
 | Login de demo | `/admin/login` | Elegir con qué usuario del equipo se entra (provisional). |
-| Resumen | `/admin` | Indicadores (activas, inactivas ≥ 14 días, documentos por revisar, altas del mes), profes activas por paso, reparto del semáforo, profes por programa y duración real de cada paso frente a la esperada. Botón para **recordar a las inactivas**. |
-| Profes | `/admin/profes` | Lista **ordenada de más a menos tiempo sin interacción**, con un mini-tracker por fila. Filtros (programa, paso, semáforo, estado), búsqueda por código o nombre, paginación en el servidor y **export CSV seudonimizado**. Los filtros van en la URL, así que se pueden compartir y los enlaces del resumen llegan ya filtrados. |
-| Ficha de la profe | `/admin/profes/:id` | Pestañas **Progreso** (tracker con fechas, quién completó cada paso y días que tardó frente a los esperados), **Documentos** (descarga con URL firmada), **Historial** (eventos + interacciones en una línea de tiempo) y **Datos personales** (editables). Acciones: marcar un paso como hecho, cambiar el estado y registrar una interacción. |
-| Alta de usuario | `/admin/alta` | Asistente en 4 pasos: **tipo** (profe o equipo) → **datos** → **configuración** (programa, ruta, pasos que ya tiene hechos según la llamada, formulario inicial y notas) → **resumen**. Las credenciales aparecen como **pendientes**. |
-| Cursos | `/admin/cursos` | Programas y rutas. Se puede crear una ruta para otro país o un programa nuevo sin tocar código. |
-| Editor de ruta | `/admin/cursos/:rutaId` | Pasos ordenables con ↑/↓; crear, editar, **archivar** (nunca borrar si tienen progreso) y recuperar. Recursos de cada paso: vídeo de Vimeo (URL validada + vista previa), enlace o material (fichero al almacenamiento privado). |
-| Documentos | `/admin/documentos` | Bandeja de documentos por revisar (los más antiguos primero), con vista previa del PDF o la imagen y los botones **Validar** / **Rechazar** (con motivo). Si el documento completa un paso, al validarlo el paso queda hecho. |
+| Resumen | `/admin` | Lo pendiente primero: dudas, documentos y retrasos, con acceso directo a cada profe. **El viaje**: una parada por etapa con cuántas profes hay y cómo van; al pincharla se ve quién está. **Dónde están**: mapa y lista de ciudades. Todo enlaza a Profes ya filtrado. |
+| Profes | `/admin/profes` | Profes y documentos juntos. Vistas **Necesitan atención** (por defecto), Con dudas, Con documentos, Retrasadas y Todas; filtros por curso, etapa, ciudad, semáforo y estado, búsqueda, paginación en el servidor y **export CSV seudonimizado**. **Revisar documentos seguidos** (`?ver=bandeja`) abre la bandeja con vista previa y **Validar** / **Rechazar**. Todo va en la URL. |
+| Ficha de la profe | `/admin/profes/:id` | Aviso si hay una duda sin responder y pestañas **Su viaje**, **Documentos** (se revisan ahí mismo), **Historial** y **Perfil** (`?ver=`). Acciones: marcar un paso como hecho, cambiar el estado y registrar una interacción. |
+| Nueva alta | `/admin/alta` | Tres pasos: **quién es y a dónde va** → **su perfil** (papeles que ya tiene, inglés, mudanza, preferencias, campos libres) → **por dónde empieza**. Una tarjeta de embarque resume lo elegido. Las credenciales siguen **pendientes**. |
+| Cursos | `/admin/cursos` | Cursos agrupados por programa, con sus etapas. |
+| Crear un curso | `/admin/cursos/nuevo` | Una sola pantalla: para quién, país y etapas, desde cero o copiando otro curso, con vista previa del móvil de la profe. |
+| Editor de curso | `/admin/cursos/:rutaId` | Etapas ordenables arrastrando o con ↑/↓; crear, editar, **archivar** (nunca borrar si tienen progreso) y recuperar. Vídeo de Vimeo, enlace o material en cada una. |
 
 ---
 
@@ -67,10 +67,13 @@ src/
 ├── admin/
 │   ├── Admin.tsx         Rutas de /admin
 │   ├── LayoutAdmin.tsx   Barra lateral + comprobación de la sesión de demo
-│   ├── comunes.tsx       Componentes del panel: PaginaAdmin (cabecera coral), Cargando, CajaError,
+│   ├── comunes.tsx       Componentes del panel: PaginaAdmin (cabecera), Cargando, CajaError,
 │   │                     Aviso, Vacio, MiniTracker, EtiquetaEstado, Campo, BotonTexto
 │   ├── utilidades.ts     usePeticion (carga + error + recargar), formatos de fecha/días,
 │   │                     textoPrograma, clases de formulario, abrirDocumento
+│   ├── viaje.ts, mapa.ts, perfil.ts, curso.ts, historial.ts
+│   │                     Lógica sin React, con tests en logica.test.ts
+│   ├── componentes/      Viaje, MapaProfes, BandejaDocumentos, Perfil, ListaOrdenable…
 │   ├── sesionAdmin.ts    Id del usuario del equipo en localStorage (solo el id)
 │   └── paginas/          Una pantalla por fichero
 └── componentes/
@@ -96,16 +99,16 @@ src/
 
 | Decisión | Por qué |
 |---|---|
-| **Mismo diseño que `/app`** (tokens de `index.css`, Archivo Black + Figtree, `Tarjeta`, `Titulo2`, `CasillaEstado`, cabecera con el degradado coral) | Una sola identidad visual y menos CSS que mantener. |
+| **Mismo diseño que `/app`** (tokens de `index.css`, Poppins + Figtree, `Tarjeta`, `Titulo2`, `CasillaEstado`, cabecera con degradado e ilustraciones de la marca, en `public/marca/`) | Una sola identidad visual y menos CSS que mantener. |
 | **`ChipSemaforo` compartido** | La profe y el equipo ven exactamente el mismo texto y color para el mismo estado. El aspecto de `/app` no cambia: mismas clases. |
 | **Nada hardcodeado del catálogo** (programas, rutas, pasos y recursos salen de la API) | Regla R5: añadir un país, un programa o un paso no debe obligar a tocar código. |
 | **Privacidad (R1)** | El nombre de la profe solo se ve dentro del panel. El CSV exportado lleva solo el código. Los eventos guardan ids, nunca nombres. Los logs de la API no guardan la búsqueda (puede llevar un nombre). Las interacciones se registran con una **categoría fija + nota corta** en lugar de texto libre. |
 | **Credenciales "pendiente"** | Cómo se guardan usuario y contraseña lo decide otro compañero (F4.9, encaja con Firebase Auth, F4.1). Por eso no hay columnas de credenciales ni se guarda ninguna contraseña. El asistente ya tiene el bloque y el botón (deshabilitado) donde encajará. |
 | **Login de demo con `X-Demo-Usuario`** | Permite trabajar ya con permisos (solo un admin da de alta al equipo) sin esperar al login real. No es seguridad: solo sirve para local y demo. |
 | **Archivar pasos en vez de borrarlos** | Si un paso tiene progreso de alguna profe, borrarlo rompería su historial. Solo se pueden borrar los pasos que nadie ha usado. |
-| **Reordenar con ↑/↓** (sin arrastrar) | Funciona con teclado y lector de pantalla sin añadir una librería de drag & drop. |
+| **Reordenar arrastrando o con ↑/↓** | Arrastrar es lo más directo; las flechas funcionan con teclado y lector de pantalla. Sin librerías. |
 | **Subida a Vimeo solo con `VIMEO_TOKEN`** | El token es un secreto (R2). Sin él, el vídeo se añade pegando su URL y el botón de subida queda deshabilitado con una explicación. |
-| **Gráficos con HTML/CSS, sin librería** | Son barras sencillas de una sola serie; una librería solo añadiría peso. El valor va escrito junto a cada barra (no depende del color) y el semáforo lleva siempre su texto. |
+| **Gráficos y mapa con HTML/SVG, sin librería** | Una librería solo añadiría peso y el mapa no llama a servicios externos. Los valores van escritos (no dependen del color) y la lista de ciudades es la versión accesible del mapa. |
 | **Filtros en la URL** | Se pueden compartir, el botón "atrás" funciona y los indicadores del resumen enlazan a la lista ya filtrada. |
 | **Accesibilidad** | Etiquetas en todos los campos, foco visible, pestañas con roles ARIA, tablas con cabeceras y textos alternativos en los indicadores visuales. |
 
@@ -113,7 +116,7 @@ src/
 
 ## 5. Cómo se ha comprobado
 - `npm run lint` (0 errores) y `npm run build` en verde.
-- Backend: `ruff` limpio y 53 tests de `pytest` en verde contra el Postgres local (semáforo, orden por inactividad, alta sin datos personales fuera de su tabla, reordenar y archivar pasos, validación de ficheros y de URLs de Vimeo, documentos, CSV y logs sin datos personales).
+- Backend: `ruff` limpio y los tests de `pytest` en verde contra el Postgres local (semáforo, orden por inactividad, alta sin datos personales fuera de su tabla, reordenar y archivar pasos, validación de ficheros y de URLs de Vimeo, documentos, CSV y logs sin datos personales).
 - Recorrido con la API real y los datos ficticios del seed (300 profes): lista, ficha, descarga con URL firmada (sin firma, el bucket responde 403), alta de una profe de Primaria con un paso ya hecho y capturas de todas las pantallas a 1440 px.
 
 ## 6. Pendiente

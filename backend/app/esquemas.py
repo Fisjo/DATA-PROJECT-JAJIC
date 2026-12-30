@@ -8,6 +8,7 @@ from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 EstadoProfe = Literal["activa", "pausada", "llegada", "baja"]
 EstadoSemaforo = Literal["normal", "mas_lento", "parado"]
+MotivoAtencion = Literal["duda", "documentos", "retraso", "inactiva"]
 EstadoPaso = Literal["pendiente", "en_curso", "hecho"]
 Canal = Literal["whatsapp", "email", "llamada", "recordatorio"]
 TipoRecurso = Literal["video", "enlace", "material"]
@@ -56,6 +57,11 @@ class ProfeFila(BaseModel):
     dias_sin_interaccion: int
     semaforo: EstadoSemaforo | None
     tracker: list[EstadoPaso]
+    motivos: list[MotivoAtencion]
+    docs_pendientes: int
+    duda_desde: datetime | None
+    ciudad: str | None
+    ciudad_pais: str | None
 
 
 class PaginaProfes(BaseModel):
@@ -63,6 +69,15 @@ class PaginaProfes(BaseModel):
     pagina: int
     por_pagina: int
     profes: list[ProfeFila]
+
+
+class Atencion(BaseModel):
+    """Cuántas profes necesitan que el equipo haga algo, y por qué (una profe puede estar en varias)."""
+
+    total: int
+    dudas: int
+    documentos: int
+    retrasadas: int
 
 
 class PasoProgreso(BaseModel):
@@ -108,6 +123,9 @@ class DatosPersonales(BaseModel):
     telefono: str | None
     formulario_inicial: dict[str, Any]
     notas_llamada: str | None
+    ciudad_origen_id: int | None
+    ciudad_destino_id: int | None
+    en_destino: bool
 
 
 class FichaProfe(BaseModel):
@@ -123,6 +141,10 @@ class FichaProfe(BaseModel):
     dias_en_paso: int | None
     dias_sin_interaccion: int
     ultima_interaccion: datetime
+    motivos: list[MotivoAtencion]
+    duda_desde: datetime | None
+    ciudad: str | None
+    ciudad_pais: str | None
     pasos: list[PasoProgreso]
     documentos: list[DocumentoOut]
     historial: list[ElementoHistorial]
@@ -136,6 +158,9 @@ class ProfePatch(BaseModel):
     telefono: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
     formulario_inicial: dict[str, Any] | None = None
     notas_llamada: TextoLargo | None = None
+    ciudad_origen_id: int | None = None
+    ciudad_destino_id: int | None = None
+    en_destino: bool | None = None
 
 
 class InteraccionIn(BaseModel):
@@ -166,6 +191,9 @@ class AltaProfe(BaseModel):
     formulario_inicial: dict[str, Any] = Field(default_factory=dict)
     notas_llamada: TextoLargo | None = None
     pasos_hechos: list[int] = Field(default_factory=list)
+    ciudad_origen_id: int | None = None
+    ciudad_destino_id: int | None = None
+    en_destino: bool = False
 
 
 class AltaEquipo(BaseModel):
@@ -264,6 +292,23 @@ class PasoOut(BaseModel):
     recursos: list[RecursoOut]
 
 
+class PasoCursoIn(PasoIn):
+    # Paso existente del que se copian los vídeos y enlaces (los ficheros subidos no se copian).
+    copiar_recursos_de: int | None = None
+
+
+class CursoIn(BaseModel):
+    """Un curso entero de una vez: programa (existente o nuevo), país, nombre y pasos en orden."""
+
+    programa_id: int | None = None
+    programa_nuevo: (
+        Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1, max_length=60)] | None
+    ) = None
+    pais: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z]{2}$")] = "IE"
+    nombre: Texto
+    pasos: list[PasoCursoIn] = Field(min_length=1, max_length=40)
+
+
 class ReordenarIn(BaseModel):
     paso_ids: list[int]
 
@@ -298,11 +343,43 @@ class Contador(BaseModel):
     total: int
 
 
-class PasoContador(BaseModel):
-    ruta: str
+class Semaforos(BaseModel):
+    total: int = 0
+    normal: int = 0
+    mas_lento: int = 0
+    parado: int = 0
+
+
+class EtapaViaje(Semaforos):
+    paso_id: int
     orden: int
     paso: str
-    total: int
+    dias_esperados: int | None
+    mediana: float | None
+
+
+class ViajeRuta(BaseModel):
+    """Una ruta como un viaje: cuántas profes activas hay en cada etapa, cómo van y cuántas han llegado."""
+
+    ruta_id: int
+    ruta: str
+    programa: str
+    pais: str
+    en_viaje: int
+    llegadas: int
+    etapas: list[EtapaViaje]
+
+
+class CiudadOut(BaseModel):
+    id: int
+    nombre: str
+    pais: str
+    lat: float
+    lon: float
+
+
+class CiudadResumen(CiudadOut, Semaforos):
+    pass
 
 
 class Resumen(BaseModel):
@@ -310,9 +387,12 @@ class Resumen(BaseModel):
     inactivas: int
     documentos_pendientes: int
     altas_mes: int
-    por_programa: list[Contador]
-    por_paso: list[PasoContador]
     semaforo: list[Contador]
+    atencion: Atencion
+    prioritarias: list[ProfeFila]
+    viajes: list[ViajeRuta]
+    ciudades: list[CiudadResumen]
+    sin_ciudad: int
 
 
 class DuracionPaso(BaseModel):
@@ -329,6 +409,7 @@ class DuracionesRuta(BaseModel):
     ruta_id: int
     ruta: str
     programa: str
+    pais: str
     pasos: list[DuracionPaso]
 
 
@@ -337,8 +418,22 @@ class Opcion(BaseModel):
     texto: str
 
 
+class CampoPerfil(BaseModel):
+    """Una pregunta del perfil. El panel la pinta según `tipo`; la respuesta va a `formulario_inicial`."""
+
+    clave: str
+    texto: str
+    seccion: str
+    tipo: Literal["opcion", "varias", "texto", "numero", "fecha"]
+    opciones: list[Opcion] = Field(default_factory=list)
+    # Solo se pregunta en estos programas (vacío = en todos).
+    programas: list[str] = Field(default_factory=list)
+
+
 class ConfigPanel(BaseModel):
     vimeo_subida: bool
     max_fichero_mb: int
     categorias_interaccion: list[Opcion]
     dias_inactividad: int
+    campos_perfil: list[CampoPerfil]
+    papeles: list[Opcion]

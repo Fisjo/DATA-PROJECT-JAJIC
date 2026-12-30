@@ -32,7 +32,8 @@ from app.esquemas import (
 )
 from app.modelos import Evento, Interaccion, Profe, ProfeDatosPersonales
 from app.servicios import email
-from app.servicios.consultas import SQL_DOCUMENTOS, FilaProfe, Filtros, filas_profes, historico_pasos
+from app.servicios.ciudades import comprobar_ciudades
+from app.servicios.consultas import ATENCION, SQL_DOCUMENTOS, FilaProfe, Filtros, filas_profes, historico_pasos
 from app.servicios.progreso import ErrorProgreso, marcar_hecho
 from app.servicios.semaforo import referencia_paso
 
@@ -40,6 +41,7 @@ router = APIRouter(prefix="/profes", tags=["profes"])
 log = logging.getLogger("profes.api")
 
 Semaforo = Literal["normal", "mas_lento", "parado"]
+FiltroAtencion = Literal["todas", "duda", "documentos", "retraso"]
 
 
 def _filtros(
@@ -49,11 +51,28 @@ def _filtros(
     estado: str | None,
     q: str | None,
     orden: str,
+    ciudad: int | None,
 ) -> Filtros:
-    return Filtros(programa_id=programa, ruta_id=ruta, paso_id=paso, estado=estado or None, q=q or None, orden=orden)
+    return Filtros(
+        programa_id=programa,
+        ruta_id=ruta,
+        paso_id=paso,
+        estado=estado or None,
+        q=q or None,
+        orden=orden,
+        ciudad_id=ciudad,
+    )
 
 
-def _fila_out(f: FilaProfe) -> ProfeFila:
+def _filtrar(filas: list[FilaProfe], semaforo: str | None, atencion: str | None) -> list[FilaProfe]:
+    if semaforo:
+        filas = [f for f in filas if f.semaforo == semaforo]
+    if atencion:
+        filas = [f for f in filas if ATENCION[atencion] & set(f.motivos)]
+    return filas
+
+
+def fila_out(f: FilaProfe) -> ProfeFila:
     return ProfeFila(
         id=f.id,
         codigo=f.codigo,
@@ -71,6 +90,11 @@ def _fila_out(f: FilaProfe) -> ProfeFila:
         dias_sin_interaccion=f.dias_sin_interaccion,
         semaforo=f.semaforo.value if f.semaforo else None,
         tracker=f.tracker,
+        motivos=f.motivos,
+        docs_pendientes=f.docs_pendientes,
+        duda_desde=f.duda_desde,
+        ciudad=f.ciudad,
+        ciudad_pais=f.ciudad_pais,
     )
 
 
@@ -78,26 +102,26 @@ def _fila_out(f: FilaProfe) -> ProfeFila:
 def listar_profes(
     db: Db,
     _: Usuario,
-    orden: Literal["inactividad", "codigo", "dias_en_paso"] = "inactividad",
+    orden: Literal["atencion", "inactividad", "codigo", "dias_en_paso"] = "inactividad",
     programa: int | None = None,
     ruta: int | None = None,
     paso: int | None = None,
     semaforo: Semaforo | None = None,
+    atencion: FiltroAtencion | None = None,
+    ciudad: int | None = None,
     estado: Literal["activa", "pausada", "llegada", "baja"] | None = None,
     q: Annotated[str | None, Query(max_length=80)] = None,
     pagina: Annotated[int, Query(ge=1)] = 1,
     por_pagina: Annotated[int, Query(ge=1, le=200)] = 25,
 ) -> PaginaProfes:
     """Por defecto, de más a menos tiempo desde la última interacción."""
-    filas = filas_profes(db, _filtros(programa, ruta, paso, estado, q, orden))
-    if semaforo:
-        filas = [f for f in filas if f.semaforo == semaforo]
+    filas = _filtrar(filas_profes(db, _filtros(programa, ruta, paso, estado, q, orden, ciudad)), semaforo, atencion)
     inicio = (pagina - 1) * por_pagina
     return PaginaProfes(
         total=len(filas),
         pagina=pagina,
         por_pagina=por_pagina,
-        profes=[_fila_out(f) for f in filas[inicio : inicio + por_pagina]],
+        profes=[fila_out(f) for f in filas[inicio : inicio + por_pagina]],
     )
 
 
@@ -109,15 +133,16 @@ def exportar_csv(
     ruta: int | None = None,
     paso: int | None = None,
     semaforo: Semaforo | None = None,
+    atencion: FiltroAtencion | None = None,
+    ciudad: int | None = None,
     estado: Literal["activa", "pausada", "llegada", "baja"] | None = None,
 ) -> StreamingResponse:
     """CSV seudonimizado: solo código de profe, sin nombre, email ni teléfono (R1).
 
     No admite búsqueda por nombre (`q`) para que el fichero no dependa de datos personales.
     """
-    filas = filas_profes(db, _filtros(programa, ruta, paso, estado, None, "inactividad"))
-    if semaforo:
-        filas = [f for f in filas if f.semaforo == semaforo]
+    filtros = _filtros(programa, ruta, paso, estado, None, "inactividad", ciudad)
+    filas = _filtrar(filas_profes(db, filtros), semaforo, atencion)
     salida = io.StringIO()
     w = csv.writer(salida)
     w.writerow(
@@ -267,6 +292,10 @@ def ficha_profe(profe_id: uuid.UUID, db: Db, _: Usuario) -> FichaProfe:
         dias_en_paso=fila.dias_en_paso,
         dias_sin_interaccion=fila.dias_sin_interaccion,
         ultima_interaccion=fila.ultima_interaccion,
+        motivos=fila.motivos,
+        duda_desde=fila.duda_desde,
+        ciudad=fila.ciudad,
+        ciudad_pais=fila.ciudad_pais,
         pasos=pasos,
         documentos=documentos,
         historial=historial[:200],
@@ -276,6 +305,9 @@ def ficha_profe(profe_id: uuid.UUID, db: Db, _: Usuario) -> FichaProfe:
             telefono=d.telefono,
             formulario_inicial=d.formulario_inicial or {},
             notas_llamada=d.notas_llamada,
+            ciudad_origen_id=d.ciudad_origen_id,
+            ciudad_destino_id=d.ciudad_destino_id,
+            en_destino=d.en_destino,
         ),
     )
 
@@ -296,6 +328,14 @@ def editar_profe(profe_id: uuid.UUID, cambios: ProfePatch, db: Db, _: Usuario) -
             )
         )
         profe.estado = valores["estado"]
+        if profe.estado == "llegada":
+            datos.en_destino = True
+    comprobar_ciudades(db, valores.get("ciudad_origen_id"), valores.get("ciudad_destino_id"))
+    for campo in ("ciudad_origen_id", "ciudad_destino_id"):
+        if campo in valores:
+            setattr(datos, campo, valores[campo])
+    if valores.get("en_destino") is not None:
+        datos.en_destino = valores["en_destino"]
     for campo in ("nombre", "email", "telefono", "formulario_inicial", "notas_llamada"):
         if campo in valores:
             if campo in ("nombre", "email") and not valores[campo]:

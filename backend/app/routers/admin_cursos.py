@@ -11,11 +11,13 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
-from app.catalogos import CATEGORIAS_INTERACCION
+from app.catalogos import CAMPOS_PERFIL, CATEGORIAS_INTERACCION
 from app.config import ajustes
 from app.deps import Db, Usuario
 from app.esquemas import (
+    CiudadOut,
     ConfigPanel,
+    CursoIn,
     Mensaje,
     Opcion,
     PasoIn,
@@ -32,7 +34,7 @@ from app.esquemas import (
     RutaPatch,
     UrlFirmada,
 )
-from app.modelos import Documento, Paso, Programa, ProgresoPaso, Recurso, Ruta
+from app.modelos import Ciudad, Documento, Paso, Programa, ProgresoPaso, Recurso, Ruta, TipoDocumento
 from app.servicios.ficheros import FicheroNoValido, nombre_seguro, validar_fichero
 from app.servicios.storage import Storage, get_storage
 from app.servicios.vimeo import ErrorVimeo, UrlVimeoNoValida, es_video, subir_a_vimeo, validar_url_vimeo
@@ -42,14 +44,27 @@ StorageDep = Annotated[Storage, Depends(get_storage)]
 
 
 @router.get("/config", response_model=ConfigPanel)
-def config_panel(_: Usuario) -> ConfigPanel:
+def config_panel(db: Db, _: Usuario) -> ConfigPanel:
     a = ajustes()
     return ConfigPanel(
         vimeo_subida=a.vimeo_activo,
         max_fichero_mb=a.max_fichero_mb,
         categorias_interaccion=[Opcion(clave=k, texto=v) for k, v in CATEGORIAS_INTERACCION.items()],
         dias_inactividad=a.dias_inactividad,
+        campos_perfil=CAMPOS_PERFIL,
+        papeles=[
+            Opcion(clave=t.nombre, texto=t.descripcion or t.nombre)
+            for t in db.scalars(select(TipoDocumento).where(TipoDocumento.nombre != "otro").order_by(TipoDocumento.id))
+        ],
     )
+
+
+@router.get("/ciudades", response_model=list[CiudadOut])
+def listar_ciudades(db: Db, _: Usuario) -> list[CiudadOut]:
+    return [
+        CiudadOut(id=c.id, nombre=c.nombre, pais=c.pais, lat=c.lat, lon=c.lon)
+        for c in db.scalars(select(Ciudad).order_by(Ciudad.pais, Ciudad.nombre))
+    ]
 
 
 # ---------- Programas ----------
@@ -128,6 +143,48 @@ def crear_ruta(datos: RutaIn, db: Db, _: Usuario) -> RutaOut:
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "Ya hay una ruta con ese nombre en ese programa y país.") from e
     return _ruta_out(db, r.id)
+
+
+@router.post("/cursos", response_model=RutaOut, status_code=status.HTTP_201_CREATED)
+def crear_curso(datos: CursoIn, db: Db, _: Usuario) -> RutaOut:
+    """Crea el curso entero en una transacción: programa (si es nuevo), ruta, pasos y recursos copiados."""
+    if (datos.programa_id is None) == (datos.programa_nuevo is None):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Elige un programa o escribe uno nuevo.")
+    hitos = [p.hito_codigo for p in datos.pasos if p.hito_codigo]
+    if len(hitos) != len(set(hitos)):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Hay dos pasos con el mismo hito.")
+    if datos.programa_nuevo is not None:
+        programa = db.scalar(select(Programa).where(Programa.nombre == datos.programa_nuevo))
+        if programa is None:
+            programa = Programa(nombre=datos.programa_nuevo)
+            db.add(programa)
+            db.flush()
+    else:
+        programa = db.get(Programa, datos.programa_id)
+        if programa is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Elige un programa que exista.")
+
+    repetida = select(func.count()).where(
+        Ruta.programa_id == programa.id, Ruta.pais == datos.pais, Ruta.nombre == datos.nombre
+    )
+    if db.scalar(repetida):
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ya hay un curso con ese nombre en ese programa y país.")
+    ruta = Ruta(programa_id=programa.id, pais=datos.pais, nombre=datos.nombre, activa=True)
+    db.add(ruta)
+    db.flush()
+    for orden, p in enumerate(datos.pasos, start=1):
+        paso = Paso(ruta_id=ruta.id, orden=orden, activo=True, **p.model_dump(exclude={"copiar_recursos_de"}))
+        paso.hito_codigo = paso.hito_codigo or None
+        db.add(paso)
+        db.flush()
+        if p.copiar_recursos_de is not None:
+            # Los ficheros (storage_path) son de su paso: solo se copian vídeos y enlaces.
+            origen = select(Recurso).where(Recurso.paso_id == p.copiar_recursos_de, Recurso.url.is_not(None))
+            for r in db.scalars(origen.order_by(Recurso.id)).all():
+                db.add(Recurso(paso_id=paso.id, tipo=r.tipo, titulo=r.titulo, url=r.url))
+    db.commit()
+    return _ruta_out(db, ruta.id)
 
 
 @router.patch("/rutas/{ruta_id}", response_model=RutaOut)

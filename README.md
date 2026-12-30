@@ -101,6 +101,7 @@ erDiagram
   PASO ||--o{ RECURSO : "vídeos, enlaces, materiales"
   RUTA ||--o{ PROFE : "asignada a"
   PROFE ||--o| PROFE_DATOS_PERSONALES : "PII aislada"
+  CIUDAD |o--o{ PROFE_DATOS_PERSONALES : "origen y destino (opcional)"
   PROFE ||--o{ PROGRESO_PASO : avanza
   PASO ||--o{ PROGRESO_PASO : "registra"
   PROFE ||--o{ DOCUMENTO : sube
@@ -155,6 +156,16 @@ erDiagram
     text telefono
     jsonb formulario_inicial
     text notas_llamada
+    int ciudad_origen_id FK
+    int ciudad_destino_id FK
+    bool en_destino
+  }
+  CIUDAD {
+    int id PK
+    text nombre "única por país"
+    text pais
+    float lat
+    float lon
   }
   PROGRESO_PASO {
     uuid profe_id FK
@@ -203,6 +214,7 @@ erDiagram
 ```
 
 - `EVENTO` es el log de todo lo que pasa: alimenta la inactividad, el semáforo y el export a BigQuery.
+- Dónde está la profe es un dato personal: vive en `PROFE_DATOS_PERSONALES` (`en_destino` decide si cuenta la ciudad de destino o la de origen) y no sale en eventos, CSV ni BigQuery.
 - Las rutas son **plantillas editables**: el admin crea pasos y recursos sin tocar código ("que podamos adaptarlo").
 - Duración de un paso = `progreso_paso.fin - progreso_paso.inicio`.
 - Una profe tiene como mucho un paso `en_curso`: lo garantiza un índice único parcial en `progreso_paso`.

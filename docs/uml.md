@@ -53,6 +53,13 @@ classDiagram
     telefono: text [0..1]
     formulario_inicial: jsonb
     notas_llamada: text [0..1]
+    en_destino: boolean = false
+  }
+  class Ciudad {
+    nombre: text
+    pais: text
+    lat: double
+    lon: double
   }
   class ProgresoPaso {
     estado: EstadoPaso = pendiente
@@ -96,6 +103,8 @@ classDiagram
   Paso "1" -- "0..*" Recurso : ofrece
   Ruta "1" -- "0..*" Profe : asignada a
   Profe "1" *-- "0..1" ProfeDatosPersonales : se identifica con
+  Ciudad "0..1" -- "0..*" ProfeDatosPersonales : origen
+  Ciudad "0..1" -- "0..*" ProfeDatosPersonales : destino
   Profe "1" *-- "0..*" ProgresoPaso : avanza
   Paso "1" -- "0..*" ProgresoPaso : registra
   Profe "1" *-- "0..*" Documento : sube

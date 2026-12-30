@@ -40,7 +40,7 @@ function VideoPrincipal({ recurso }: { recurso: Recurso }) {
         </button>
       )}
       <div>
-        <p className="m-0 font-titulo text-[15px] leading-[1.2]">{recurso.titulo}</p>
+        <p className="m-0 font-titulo font-bold text-[15px] leading-[1.2]">{recurso.titulo}</p>
         <p className="m-0 mt-[3px] text-xs text-suave">{recurso.detalle}</p>
       </div>
     </div>
@@ -171,7 +171,7 @@ export function DetallePaso() {
           </p>
         </div>
         <div className="pl-2">
-          <h1 className="m-0 mt-0.5 mb-2.5 font-titulo text-[25px] leading-[1.12] font-normal">{paso.nombre}</h1>
+          <h1 className="m-0 mt-0.5 mb-2.5 font-titulo text-[25px] leading-[1.12] font-bold">{paso.nombre}</h1>
           <div className="flex flex-wrap gap-1.5">
             <span className="rounded-xl bg-white px-2.5 py-1 text-xs font-bold text-coral-oscuro">{chipEstado}</span>
             <span className="rounded-xl bg-black/25 px-2.5 py-1 text-xs font-bold text-white">
@@ -194,7 +194,7 @@ export function DetallePaso() {
 
         {otros.length > 0 && (
           <Tarjeta className="pt-3 pb-1">
-            <h2 className="m-0 font-titulo text-[15px] leading-tight font-normal">Para este paso</h2>
+            <h2 className="m-0 font-titulo text-[15px] leading-tight font-bold">Para este paso</h2>
             <ul className="m-0 mt-1 list-none p-0">
               {otros.map((r, i) => (
                 <li key={r.id} className={i < otros.length - 1 ? 'border-b border-linea' : ''}>

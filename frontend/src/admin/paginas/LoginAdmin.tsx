@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { adminApi } from '../../api/admin'
+import { Ola } from '../../componentes/Basicos'
 import { CajaError, Cargando } from '../comunes'
 import { usePeticion } from '../utilidades'
 import { guardarSesionAdmin } from '../sesionAdmin'
@@ -17,9 +18,11 @@ export function LoginAdmin() {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-crema p-8">
       <div className="w-full max-w-md overflow-hidden rounded-[28px] border border-borde bg-white">
-        <div className="cabecera-degradado px-8 pt-8 pb-7 text-white">
-          <p className="m-0 text-sm font-semibold">Profes Nómadas</p>
-          <h1 className="m-0 mt-1 font-titulo text-[26px] leading-tight font-normal">Panel del equipo</h1>
+        <div className="cabecera-atardecer relative overflow-hidden px-8 pt-8 pb-12 text-tinta">
+          <img src="/marca/avion.webp" alt="" className="absolute top-2 right-4 w-28 animate-flotar" />
+          <img src="/marca/logo.webp" alt="Profes Nómadas" className="mb-4 w-48" />
+          <h1 className="m-0 mt-1 font-titulo text-[26px] leading-tight font-bold">Panel del equipo</h1>
+          <Ola />
         </div>
         <div className="flex flex-col gap-3 p-8">
           <p className="m-0 text-sm text-texto">

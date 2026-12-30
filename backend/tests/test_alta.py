@@ -79,7 +79,7 @@ def test_pii_solo_en_profe_datos_personales(db):
         if tabla == "usuario_equipo":
             assert columnas & prohibidas <= {"email"}  # email del equipo, no de las profes
             continue
-        if tabla in {"programa", "ruta", "paso", "tipo_documento"}:
+        if tabla in {"programa", "ruta", "paso", "tipo_documento", "ciudad"}:
             continue  # "nombre" del catálogo, no de personas
         assert not columnas & prohibidas, tabla
     sql = """SELECT 1 FROM information_schema.columns

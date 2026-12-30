@@ -34,8 +34,8 @@ export function Login() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-crema">
       <Cabecera className="flex flex-col gap-3.5 px-6 pt-10 pb-[30px]">
-        <p className="m-0 font-titulo text-[17px]">Profes Nómadas</p>
-        <h1 className="m-0 max-w-[290px] font-titulo text-[30px] leading-[1.1] font-normal">
+        <img src="/marca/logo.webp" alt="Profes Nómadas" className="w-44 self-start brightness-0 invert" />
+        <h1 className="m-0 max-w-[290px] font-titulo text-[30px] leading-[1.1] font-bold">
           Tu camino a Irlanda, paso a paso
         </h1>
         <p className="m-0 max-w-[270px] text-[15px] leading-[22px] font-medium">
