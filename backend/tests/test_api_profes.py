@@ -39,7 +39,7 @@ def test_orden_por_inactividad(client, cab, db, ruta):
 
 def test_filtros_semaforo_y_paginacion(client, cab, db, ruta):
     crear_profe(db, ruta, "F911", paso_actual=1, dias_en_paso=5)  # p50=10 → normal
-    crear_profe(db, ruta, "F912", paso_actual=1, dias_en_paso=15)  # > p50 → más lento
+    crear_profe(db, ruta, "F912", paso_actual=1, dias_en_paso=16)  # > p75=15 → más lento
     crear_profe(db, ruta, "F913", paso_actual=2, dias_en_paso=50)  # > 2×20 → parado
     crear_profe(db, ruta, "F914", paso_actual=1, dias_en_paso=1, ultimo_acceso_hace=20)  # inactiva → parado
     crear_profe(db, ruta, "F915", paso_actual=1, dias_en_paso=99, estado="pausada")  # no activa → sin semáforo

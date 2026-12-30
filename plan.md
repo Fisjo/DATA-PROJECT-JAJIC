@@ -94,7 +94,7 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
   Hecho cuando: el admin da de alta una profe y la ve en la lista con su semáforo.
   - [~] **F2.9a** Lista de profes ordenada por inactividad (última interacción = máx. de `ultimo_acceso`, último `evento`, última `interaccion`; si no, `fecha_alta`), filtros, búsqueda y paginación en servidor + ficha de la profe (progreso, documentos, historial, datos personales) + acciones del admin. `(Claude · feat/admin-gestion)`
   - [~] **F2.9b** Registrar interacción (canal + categoría fija + nota corta), recordatorios a inactivas (email mock sin PII) y export CSV seudonimizado de la lista. `(Claude · feat/admin-gestion)`
-- [ ] **F2.10** CI en GitHub Actions: `ruff` + `pytest` (Postgres de servicio) y `npm run lint` + `npm run build` en cada PR.
+- [~] **F2.10** CI en GitHub Actions: `ruff` + `pytest` (Postgres de servicio) y `npm run lint` + `npm run build` en cada PR. `(Claude · infra/ci)`
   Hecho cuando: un PR de prueba muestra los checks en verde; `main` exige CI.
 
 ## Fase 3 · GCP (31 dic → 14 ene)

@@ -3,9 +3,11 @@
 Los tests de API van contra el Postgres local de db/ (bash db/cargar.sh) dentro de una transacción
 que se deshace al terminar: no dejan nada en la BBDD. Solo usan datos inventados (códigos F9xx,
 emails @example.com) y crean su propio programa, ruta y pasos, así que no dependen del seed.
-Si Postgres no está levantado, esos tests se saltan (los tests puros se ejecutan igual).
+Si Postgres no está levantado, esos tests se saltan (los tests puros se ejecutan igual), salvo en el CI:
+allí se aborta, para que un PR nunca salga en verde sin haber probado la API.
 """
 
+import os
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -42,6 +44,8 @@ def _db_disponible() -> bool:
 
 
 DB_OK = _db_disponible()
+if os.environ.get("CI") and not DB_OK:
+    pytest.exit("En el CI los tests de API son obligatorios y Postgres no responde o no tiene el esquema.", 1)
 requiere_db = pytest.mark.skipif(not DB_OK, reason="Postgres local no disponible: ejecuta `bash db/cargar.sh`")
 
 

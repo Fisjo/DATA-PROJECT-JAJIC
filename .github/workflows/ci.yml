@@ -1,0 +1,135 @@
+# CI de cada PR (plan.md F2.10). «CI en verde» resume todos los jobs: es el único check que hay que exigir en main.
+# Las actions van fijadas por SHA para que nadie pueda cambiarnos el código moviendo una etiqueta.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  backend:
+    name: Backend · ruff y pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Base de datos desechable del propio job: mismos valores que .env.example, no son secretos.
+          POSTGRES_USER: profes
+          POSTGRES_PASSWORD: profes
+          POSTGRES_DB: profes
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U profes -d profes"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://profes:profes@localhost:5432/profes
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Instalar dependencias
+        run: uv sync --locked
+      - name: ruff check
+        run: uv run --no-sync ruff check .
+      - name: ruff format
+        run: uv run --no-sync ruff format --check .
+      - name: Cargar el esquema
+        run: psql "postgresql://profes:profes@localhost:5432/profes" -v ON_ERROR_STOP=1 -q -f ../db/00_schema.sql
+      # Con CI=true (lo pone GitHub), tests/conftest.py aborta si no hay base de datos en vez de saltarse tests.
+      - name: pytest
+        run: uv run --no-sync pytest
+
+  frontend:
+    name: Frontend · lint, tests y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22 # la misma que frontend/Dockerfile
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      # Entre los dos pasos se ejecutan todos los tests: el primero lleva todo lo que no es del panel.
+      - name: Tests de /app (vista de la profe)
+        run: npm test -- --exclude "src/admin/**" --exclude "src/api/admin*"
+      - name: Tests de /admin (panel del equipo)
+        if: ${{ !cancelled() }}
+        run: npm test -- src/admin src/api/admin
+      - run: npm run build
+
+  seguridad:
+    name: Seguridad · datos sensibles y vulnerabilidades
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RAMA_BASE: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # hace falta el historial: un dato borrado después sigue estando en los commits
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Datos personales y ficheros prohibidos
+        run: python3 scripts/ci/comprobar_privacidad.py ${RAMA_BASE:+--desde "origin/$RAMA_BASE"}
+      - name: Tests del detector de datos personales
+        if: ${{ !cancelled() }}
+        run: uvx pytest@9.2.0 -q scripts/ci
+      - name: Contraseñas, claves y tokens (gitleaks)
+        if: ${{ !cancelled() }}
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro"
+          ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --log-opts=HEAD --redact --no-banner --verbose
+      - name: Vulnerabilidades en las dependencias del frontend
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: npm audit
+      - name: Vulnerabilidades en las dependencias del backend
+        if: ${{ !cancelled() }}
+        working-directory: backend
+        run: |
+          uv export --locked --quiet --output-file "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit@2.10.1 --requirement "$RUNNER_TEMP/requirements.txt" --disable-pip
+
+  ci-en-verde:
+    name: CI en verde
+    if: always()
+    needs: [backend, frontend, seguridad]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Comprobar que todo ha terminado bien
+        env:
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Resultados: $RESULTADOS"
+          for r in $RESULTADOS; do [ "$r" = success ] || exit 1; done
