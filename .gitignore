@@ -58,7 +58,9 @@ imagenes/
 *.tar
 *.tar.gz
 *.tgz
-# Volcados y ficheros de datos voluminosos (data/ solo guarda el CSV/XLSX de referencia)
+# Histórico de la empresa: cada uno lo tiene en local, NUNCA en el repo (es público)
+/data/
+# Volcados y ficheros de datos voluminosos
 *.dump
 *.sql.gz
 *.backup

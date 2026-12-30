@@ -225,7 +225,7 @@ db/                 Scripts SQL, carga de datos ficticios y generación de PDF
 infra/              Terraform (Cloud Run, Cloud SQL, GCS, BigQuery, Scheduler, IAM)
 docs/               Preguntas a la empresa, arquitectura, costes, decisiones
 .github/            Workflows de CI/CD y plantilla de PR
-data/               Histórico real seudonimizado de la empresa (solo referencia, ver AGENTS.md §5)
+data/               Histórico real seudonimizado de la empresa (solo en local, no está en git; ver AGENTS.md §5)
 AGENTS.md           Reglas para agentes de IA (Codex y Claude Code), basadas en la sección 7
 CLAUDE.md           Importa AGENTS.md y plan.md + notas propias de Claude Code
 plan.md             Hoja de ruta y tablero de tareas compartido (personas y agentes)

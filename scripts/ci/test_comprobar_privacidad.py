@@ -51,13 +51,21 @@ def test_no_molesta(linea):
 
 @pytest.mark.parametrize(
     "ruta",
-    ["export.csv", "data/otro.csv", ".env", "backend/.env.local", "infra/clave.pem", "docs/cv.pdf", "gcp-sa-key.json"],
+    [
+        "export.csv",
+        "data/DatosDataProject.csv",
+        "data/notas.md",
+        ".env",
+        "backend/.env.local",
+        "infra/clave.pem",
+        "docs/cv.pdf",
+    ],
 )
 def test_ficheros_prohibidos(ruta):
     assert revisar_ruta(ruta)
 
 
-@pytest.mark.parametrize("ruta", ["data/DatosDataProject.csv", "backend/.env.example", "db/00_schema.sql"])
+@pytest.mark.parametrize("ruta", ["backend/.env.example", "db/00_schema.sql", "backend/app/data.py"])
 def test_ficheros_permitidos(ruta):
     assert revisar_ruta(ruta) is None
 

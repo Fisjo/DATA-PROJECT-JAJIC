@@ -15,9 +15,6 @@ import sys
 from collections.abc import Iterator
 from pathlib import PurePosixPath
 
-# Únicos ficheros con el histórico real seudonimizado (AGENTS.md §5).
-DATOS_PERMITIDOS = {"data/DatosDataProject.csv", "data/DatosDataProject.xlsx"}
-
 # Emails reales que pueden aparecer. Añadir uno aquí es una decisión: que se vea en la revisión del PR.
 EMAILS_PERMITIDOS = {
     "mherrera@edem.es",  # contacto del proyecto, en la documentación
@@ -86,10 +83,10 @@ def revisar_linea(linea: str) -> list[str]:
 def revisar_ruta(ruta: str) -> str | None:
     """Motivo por el que ese fichero no puede estar en el repo, o None."""
     p = PurePosixPath(ruta)
-    if ruta in DATOS_PERMITIDOS or p.name in NOMBRES_PERMITIDOS:
-        return None
     if p.parts[0] == "data":
-        return "en data/ solo va el histórico de referencia"
+        return "data/ es el histórico de la empresa: solo en local, nunca en el repo"
+    if p.name in NOMBRES_PERMITIDOS:
+        return None
     if NOMBRES_PROHIBIDOS.match(p.name):
         return "fichero de configuración con secretos o credenciales"
     if p.suffix.lower() in EXTENSIONES_PROHIBIDAS:
@@ -106,7 +103,7 @@ def _rutas(salida: bytes) -> list[str]:
 
 
 def _con_contenido(ruta: str) -> bool:
-    return ruta not in DATOS_PERMITIDOS and not SIN_CONTENIDO.search(ruta)
+    return not SIN_CONTENIDO.search(ruta)
 
 
 def revisar_arbol() -> Iterator[str]:

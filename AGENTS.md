@@ -29,7 +29,7 @@ Login: hasta el 14 ene, selector de usuario de demo; después Firebase Auth / Id
 7. UI en español; `/app` diseñada a 375 px (móvil), `/admin` para escritorio.
 
 ## 5. Datos y privacidad
-- `data/DatosDataProject.csv` (y `.xlsx`) es el **histórico real de la empresa, seudonimizado** (códigos tipo `Profe NNNN`). Es **solo de referencia**: para calcular duraciones agregadas (p50/p90 por paso, embudo, abandono) y para calibrar el seed ficticio.
+- `data/DatosDataProject.csv` (y `.xlsx`) es el **histórico real de la empresa, seudonimizado** (códigos tipo `Profe NNNN`). **No está en el repo** (`data/` está en `.gitignore` y el CI bloquea que vuelva): cada uno lo guarda en local. Es **solo de referencia**: para calcular duraciones agregadas (p50/p90 por paso, embudo, abandono) y para calibrar el seed ficticio.
 - **Prohibido** copiar filas o códigos de `data/` a `db/`, tests, fixtures, logs, ejemplos de documentación, BigQuery o prompts a servicios externos. Fuera de `data/` solo pueden aparecer **agregados** (medianas, percentiles, conteos).
 - El seed (`db/01_referencia.sql`, `db/02_profes.sql`, `db/03_actividad.sql`) genera profes **inventadas** (`F001`–`F300`); las duraciones se muestrean de la distribución agregada. Son **solo para desarrollo y demo**: borran datos al empezar y se niegan a ejecutarse si hay profes con otro código. No los uses contra datos reales.
 - BigQuery y cualquier export solo llevan `codigo` de profe: nunca nombre, email, teléfono, CV, notas de llamada ni conversaciones.
