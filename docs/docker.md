@@ -9,9 +9,7 @@ docker compose up -d --build
 docker compose ps -a
 ```
 
-Comprueba por separado [el frontend](http://localhost:8080/app) y [FastAPI](http://localhost:8000/health). La API debe devolver `{"estado":"ok"}`.
-
-**Pendiente de integración.** Nginx todavía no reenvía `/api/` a FastAPI. El selector de usuarios de `/admin` falla en el puerto 8080. Para probar el panel con la API de Docker en el puerto 8000, ejecuta `cd frontend && npm ci && npm run dev` desde la raíz y abre [el panel en Vite](http://localhost:5173/admin).
+Abre [la vista de la profe](http://localhost:8080/app) o [el panel del equipo](http://localhost:8080/admin). Con los datos de demo ya cargados, elige un usuario del equipo para entrar al panel. Compose arranca también FastAPI, así que puedes usar ambas vistas sin iniciar Vite ni Uvicorn a mano.
 
 | Servicio | Estado esperado | Acceso por defecto |
 | --- | --- | --- |
@@ -21,6 +19,17 @@ Comprueba por separado [el frontend](http://localhost:8080/app) y [FastAPI](http
 | `s3` | En ejecución | API en `localhost:9000` y [consola RustFS](http://localhost:9001/rustfs/console/) |
 | `s3-init` | `Exited (0)` al terminar | Comprueba o crea el bucket privado `documentos` |
 | `pdfs` | Solo durante la carga | El script activa este servicio del perfil `tools` para generar los PDF |
+
+## Comprobar el proxy del panel
+
+Nginx sirve React y reenvía las peticiones de `/api/` a `backend:8080` por la red de Compose. Conserva el prefijo y los parámetros de búsqueda. El puerto 8000 permite consultar FastAPI directamente desde el equipo.
+
+1. Ejecuta `docker compose exec frontend nginx -t` para validar la configuración.
+2. Compara [FastAPI directamente](http://localhost:8000/api/health) con [FastAPI a través de Nginx](http://localhost:8080/api/health). Ambas rutas deben devolver `{"estado":"ok"}`. Si solo falla la segunda, revisa el proxy. Esta prueba no consulta PostgreSQL.
+3. En el panel, selecciona un usuario, filtra las profesoras por programa, abre una ficha y recarga la página. Debes seguir en la ficha. Comprueba también la navegación de `/app`.
+4. Para probar la reconexión en local, ejecuta `docker compose up -d --force-recreate --no-deps backend`. Cuando FastAPI esté listo, deja pasar hasta 10 segundos para que caduque la caché DNS y repite la prueba del proxy sin reiniciar el frontend.
+
+**PDF pendientes (C3).** Abrir un documento desde el panel requiere que el navegador pueda acceder a la URL firmada de RustFS. Esa descarga va directamente al almacenamiento y queda fuera del proxy de `/api/`.
 
 ## Primera carga de datos
 

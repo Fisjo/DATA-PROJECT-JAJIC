@@ -240,13 +240,13 @@ Con Docker en marcha, ejecuta desde la raíz del repositorio
 docker compose up -d --build
 ```
 
-El frontend está disponible en [localhost:8080/app](http://localhost:8080/app) y la API en [localhost:8000/docs](http://localhost:8000/docs). PostgreSQL y RustFS conservan sus datos entre arranques.
+Abre [la vista de la profe](http://localhost:8080/app), [el panel del equipo](http://localhost:8080/admin) o [la documentación de la API](http://localhost:8000/docs). Nginx reenvía `/api/` a FastAPI y el panel funciona sin arrancar Vite aparte. PostgreSQL y RustFS conservan sus datos entre arranques.
 
 Consulta la [guía de Docker](docs/docker.md) para configurar los puertos, comprobar los servicios y parar el entorno. Para inicializar una base vacía, sigue la [guía de datos ficticios](db/README.md). **Repetir la carga borra los cambios manuales.**
 
 ### Próximos pasos
 
-1. Completar la conexión de las vistas del frontend con la API en Docker.
+1. Conectar la vista de la profe a la API y resolver el acceso a los PDF de RustFS desde el panel.
 2. **CI** (GitHub Actions) en cada PR: `ruff` + `pytest` del backend contra un Postgres de servicio, `npm run lint` + `npm run build` del frontend, y `terraform fmt -check` + `terraform validate`.
 3. **CD** (a partir del 31 dic) en cada push a `main`: `terraform apply`, build de imágenes a Artifact Registry y `gcloud run deploy`. Autenticación con *Workload Identity Federation* (sin claves JSON) y variables del repo `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_SA_EMAIL`.
 
