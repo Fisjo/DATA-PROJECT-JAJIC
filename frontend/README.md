@@ -13,11 +13,13 @@ Este documento explica el **panel del equipo (`/admin`)**: qué se ha hecho, có
 
 ## 1. Cómo arrancarlo en local
 
-Hacen falta **tres cosas en marcha a la vez**, cada una en su terminal de **Git Bash** (no PowerShell):
+**Con Docker Compose.** Desde la raíz, ejecuta `docker compose up -d --build` y abre [el panel del equipo](http://localhost:8080/admin). Nginx reenvía `/api/` a FastAPI. Si la base está vacía, consulta la [primera carga de datos](../docs/docker.md#primera-carga-de-datos). Repetir la carga elimina los cambios manuales.
+
+**Alternativa de desarrollo con Vite y Uvicorn.** Si prefieres ejecutar la API y el frontend fuera de Docker, deja libre el puerto 8000 y usa terminales separadas desde la raíz para los pasos 2 y 3.
 
 ```bash
-# 1. Base de datos + almacenamiento (Docker Desktop abierto). Borra y recarga los datos ficticios.
-bash db/cargar.sh
+# 1. Inicia solo los servicios de datos y conserva los volúmenes.
+docker compose up -d postgres s3 s3-init
 
 # 2. API (déjala abierta)
 cd backend
@@ -32,7 +34,7 @@ npm run dev                              # http://localhost:5173/admin
 
 En `/admin/login`, elige un usuario del equipo (p. ej. `admin.demo@example.com`).
 
-**"La API no responde":** casi siempre es que el paso 2 no está en marcha o la terminal se cerró. Comprueba que `curl localhost:8000/health` devuelve `{"estado":"ok"}`. Si falla con un error 500, la base de datos no está levantada (paso 1).
+Si la API no responde, comprueba [la salud de FastAPI](http://localhost:8000/health). Si responde pero falla el selector, revisa [las comprobaciones de Docker](../docs/docker.md#comprobar-el-proxy-del-panel) y verifica que hay datos de demo.
 
 Comprobaciones antes de un PR: `npm run lint && npm run build` (frontend) y `ruff check . && pytest` (backend).
 

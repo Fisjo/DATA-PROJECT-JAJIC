@@ -71,10 +71,13 @@ Guía compartida por el equipo, Codex y Claude Code. Las reglas de trabajo está
 - [~] **F2.7** `frontend/` esqueleto React + Vite + TS + Tailwind, rutas `/app` y `/admin`, servicio en docker compose. · R7 `(Jana · Jana)`
   Hecho cuando: `npm run lint && npm run build` en verde y `docker compose up` sirve ambas rutas.
   Notas: hecho el esqueleto, `frontend/Dockerfile` (nginx en el puerto 8080) y el tema del diseño. La integración en Compose se sigue en F2.7a.
-  - [~] **F2.7a** Centralizar Docker Compose y `.env.example` en la raíz del proyecto y añadir el frontend al entorno local de PostgreSQL y RustFS. · R2 `(Christian · infra/docker-compose)`
+  - [x] **F2.7a** Centralizar Docker Compose y `.env.example` en la raíz del proyecto y añadir el frontend al entorno local de PostgreSQL y RustFS. · R2 `(Christian · PR #9)`
     Hecho cuando: desde la raíz, `docker compose up -d --build` levanta el frontend, PostgreSQL y RustFS, reutiliza los volúmenes existentes y `bash db/cargar.sh` permite cargar los datos ficticios.
-  - [~] **F2.7b** Añadir FastAPI a Docker Compose con la configuración de PostgreSQL y RustFS. · R2 `(Christian · infra/docker-compose)`
+  - [x] **F2.7b** Añadir FastAPI a Docker Compose con la configuración de PostgreSQL y RustFS. · R2 `(Christian · PR #9)`
     Hecho cuando: Compose arranca el backend y `http://localhost:8000/health` devuelve `{"estado":"ok"}` con los puertos predeterminados.
+  - [~] **F2.7c** Reenviar `/api/` desde Nginx a FastAPI en Docker Compose conservando la ruta y los parámetros. · R1, R7 `(Christian · fix/nginx-api-proxy)`
+    Hecho cuando: sin Vite, `http://localhost:8080/api/health` devuelve `{"estado":"ok"}`, el panel permite elegir usuario y consultar profesoras, y las rutas de React siguen funcionando al recargar.
+    Pruebas locales superadas: sintaxis de Nginx, acceso al panel, filtros, recarga de fichas, navegación de `/app`, persistencia tras reiniciar Compose y reconexión al recrear el backend.
 - [ ] **F2.8** `/app` (375 px): Mi tracker (hecho · estoy aquí · pendiente, qué viene después), recursos del paso (Vimeo embebido, enlaces, materiales), subir documento, botón pedir ayuda. · R5, R7
   Hecho cuando: recorrido completo de una profe del seed en móvil (375 px) sin textos en inglés.
   Diseños: `docs/diseno/` (9 pantallas, PNG + HTML). Una subtarea = un PR, en este orden (excepción: F2.8a y F2.8b van juntas en el mismo PR, porque los tests llegaron antes del primer commit y comparten archivos):
